@@ -1,0 +1,118 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+require('./fake-rtdb.js');
+
+globalThis.window = globalThis;
+globalThis.localStorage = { getItem: () => null };
+globalThis.firebaseRESTIntegration = { databaseURL: 'https://db.test', withAuth: async (u) => u };
+require('../js/crm-data.js');
+const C = globalThis.CrmData;
+
+let rtdb;
+const signIn = (uid) => { globalThis.firebaseAuth = { currentUser: { uid, email: `${uid}@x.in`, displayName: uid } }; };
+test.beforeEach(async () => {
+    rtdb = createFakeRtdb();
+    globalThis.fetch = rtdb.fetch;
+    signIn('owner');
+    await C.load();
+});
+
+const line = (over) => ({ product_id: '', description: 'UPS', hsn: '8504', qty: 1, rate: 100, discount_pct: 0, gst_rate: 18, ...over });
+const customer = () => C.save('customers', null, { name: 'Asha', phone: '98', company: '', gstin: '', address: '', city: '', state: 'Goa', notes: '' });
+const product = (over) => C.save('products', null, { name: 'UPS', category: 'ups', stock: 10, min_stock: 2, price: 100, ...over });
+
+test('GST totals', () => {
+    const items = [line({ qty: 3, rate: 333.33, discount_pct: 10 })];
+    const intra = C.computeTotals(items, 'intra');
+    assert.deepEqual([intra.taxable, intra.cgst, intra.sgst, intra.igst, intra.total], [899.99, 81, 81, 0, 1062]);
+    assert.equal(C.computeTotals(items, 'inter').igst, 162);
+    assert.equal(+(intra.taxable + intra.cgst + intra.sgst + intra.round_off).toFixed(2), intra.total);
+});
+
+test('amount in words, financial year', () => {
+    assert.equal(C.amountInWords(0), 'Rupees Zero Only');
+    assert.equal(C.amountInWords(12345678), 'Rupees One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight Only');
+    assert.equal(C.financialYear('2027-03-31'), '26-27');
+    assert.equal(C.financialYear('2027-04-01'), '27-28');
+});
+
+test('contract state and battery age', () => {
+    const at = (end, bat) => C.describeContract({ end_date: end, battery_install_date: bat }, { battery_replace_months: 36 }, '2026-12-23');
+    assert.equal(at('2026-12-22').state, 'expired');
+    assert.equal(at('2027-01-22').state, 'expiring');
+    assert.equal(at('2027-01-23').state, 'active');
+    assert.equal(at('2027-01-23', '2023-12-24').battery_due, false);
+    assert.equal(at('2027-01-23', '2023-12-23').battery_due, true);
+});
+
+test('first user is admin, the next waits, last admin stays', async () => {
+    assert.equal(C.me().role, 'admin');
+    await assert.rejects(C.setRole('owner', 'sales'), /admin/);
+    signIn('tech');
+    await C.load();
+    assert.equal(C.me().role, 'pending');
+    assert.equal(C.can('tickets:read'), false);
+});
+
+test('quotation to invoice moves stock once, payment settles, delete restores', async () => {
+    const c = await customer(), p = await product(), svc = await product({ category: 'service', stock: 0 });
+    const items = [line({ product_id: p.id, qty: 2 }), line({ product_id: p.id, qty: 1 }), line({ product_id: svc.id })];
+    const q = await C.saveDocument(null, { doc_type: 'quotation', customer_id: c.id, date: '2026-12-23', due_date: '', tax_mode: 'inter', items, notes: '' });
+    assert.equal(C.find('products', p.id).stock, 10);
+
+    const inv = await C.convertQuotation(q.id);
+    assert.match(inv.number, /^INV\/\d\d-\d\d\/0001$/);
+    assert.equal(C.find('products', p.id).stock, 7);
+    assert.equal(C.find('products', svc.id).stock, 0);
+    await assert.rejects(C.convertQuotation(q.id), /already/);
+    await assert.rejects(C.removeCustomer(c.id), /cannot be deleted/);
+
+    assert.equal((await C.recordPayment(inv.id, 72)).status, 'partial');
+    const paid = await C.recordPayment(inv.id, 9999);
+    assert.deepEqual([paid.status, paid.amount_paid], ['paid', paid.total]);
+
+    await C.removeDocument(inv.id);
+    assert.equal(C.find('products', p.id).stock, 10);
+    assert.equal(C.find('documents', q.id).converted_invoice_id, undefined);
+});
+
+test('parallel invoices get different numbers', async () => {
+    const c = await customer();
+    const make = () => C.saveDocument(null, { doc_type: 'invoice', customer_id: c.id, date: '2026-12-23', due_date: '', tax_mode: 'intra', items: [line()], notes: '' });
+    await Promise.all([make(), make(), make()]);
+    await C.load();
+    assert.equal(new Set(C.db().documents.map((d) => d.number)).size, 3);
+});
+
+test('lead converts to one customer', async () => {
+    const l = await C.save('leads', null, { name: 'Ravi', phone: '9', company: '', value: 5, status: 'new' });
+    const a = await C.convertLead(l.id), b = await C.convertLead(l.id);
+    assert.equal(a.id, b.id);
+    assert.equal(C.db().customers.length, 1);
+});
+
+test('ticket work is logged', async () => {
+    const c = await customer();
+    const t = await C.saveTicket(null, { customer_id: c.id, issue: 'Beeping', type: 'repair', priority: 'high', assigned_to: '' });
+    assert.equal(t.number, 'TKT-0001');
+    const done = await C.updateWork(t.id, { status: 'resolved', diagnosis: 'Bad cell', parts_replaced: '', note: 'Tested' });
+    assert.equal(done.log.length, 2);
+    assert.match(done.log.map((l) => l.text).join('|'), /Status: Resolved · Diagnosis: Bad cell · Tested/);
+    assert.equal(C.dashboard().open_tickets, 0);
+});
+
+test('a slow earlier read does not hide a newer save', async () => {
+    let release;
+    globalThis.fetch = async (...args) => {
+        const res = await rtdb.fetch(...args);
+        await new Promise((r) => { release = r; });
+        return res;
+    };
+    const slow = C.load();
+    await new Promise((r) => setTimeout(r, 5));
+    globalThis.fetch = rtdb.fetch;
+    const c = await customer();
+    release();
+    await slow;
+    assert.equal(C.find('customers', c.id)?.name, 'Asha');
+});

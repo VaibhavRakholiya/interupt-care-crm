@@ -58,8 +58,16 @@
 
             <!-- Body -->
             <div class="sidebar-body">
+                <!-- CRM -->
+                <h2 class="sidebar-section-title" id="crmSectionLabel">CRM</h2>
+                <div class="nav-group" id="crmNav" role="group" aria-labelledby="crmSectionLabel">
+                    <!-- Populated by crm.js -->
+                </div>
+
+                <div class="sidebar-separator"></div>
+
                 <!-- Main navigation -->
-                <h2 class="sidebar-section-title" id="navSectionLabel">Navigation</h2>
+                <h2 class="sidebar-section-title" id="navSectionLabel">Work</h2>
 
                 <div class="nav-group" role="group" aria-labelledby="navSectionLabel">
                     <button type="button" class="nav-item" data-route="dashboard" id="nav-dashboard">
@@ -179,6 +187,11 @@
 
             <!-- ──────────────────────────────── CONTENT ──── -->
             <main id="content-area" tabindex="-1">
+
+                <!-- ───────────────────────────────────── CRM ─ -->
+                <div class="view" id="view-crm">
+                    <!-- Rendered by crm.js -->
+                </div>
 
                 <!-- ─────────────────────────────── DASHBOARD ─ -->
                 <div class="view" id="view-dashboard">
@@ -652,6 +665,21 @@
         </div>
     </div>
 
+    <!-- CRM Dialog (filled by crm.js) -->
+    <div class="modal-scrim" id="crmModalScrim">
+        <form class="modal" id="crmModalForm" role="dialog" aria-modal="true" aria-labelledby="crmModalTitle">
+            <div class="modal-header">
+                <h2 class="modal-title" id="crmModalTitle"></h2>
+                <button type="button" class="modal-close" id="crmModalClose" aria-label="Close dialog"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="modal-body" id="crmModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" id="crmModalCancel">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="crmModalSave">Save</button>
+            </div>
+        </form>
+    </div>
+
     <!-- Confirm Dialog -->
     <div class="modal-scrim confirm-modal" id="confirmModalScrim">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
@@ -699,6 +727,8 @@
     <script src="js/reports.js"></script>
     <script src="js/dashboard.js"></script>
     <script src="js/ui.js"></script>
+    <script src="js/crm-data.js"></script>
+    <script src="js/crm.js"></script>
 
     <script>
         // ── Bootstrap ──────────────────────────────────────

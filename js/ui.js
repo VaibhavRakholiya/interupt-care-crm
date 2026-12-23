@@ -1318,6 +1318,8 @@ const UI = (() => {
             { icon: 'fa-diagram-project',label: 'New Project',      action: () => { closeCommandPalette(); Projects.openModal(); } },
         ];
 
+        navCmds.push(...Crm.commands().map(n => ({ icon: n.icon, label: n.label, action: () => { closeCommandPalette(); Router.navigate(n.route); } })));
+
         const filteredCmds = q ? navCmds.filter(c => c.label.toLowerCase().includes(q)) : navCmds;
 
         if (filteredCmds.length) {
@@ -2425,6 +2427,7 @@ const App = (() => {
         Docs.init();
         Reports.init();
         Dashboard.init();
+        Crm.init();
         Router.init();
 
         // Try to sync from Firebase in background

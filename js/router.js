@@ -7,10 +7,12 @@
  *   #agents
  *   #mytasks
  *   #settings
+ *   CRM screens (see crm.js), all shown in #view-crm
  */
 
 const Router = (() => {
-    const DEFAULT_VIEW = 'dashboard';
+    const DEFAULT_VIEW = 'crm';
+    const CRM_ROUTES = ['crm', 'leads', 'customers', 'products', 'quotations', 'invoices', 'documents', 'tickets', 'contracts', 'team', 'company'];
 
     const VIEWS = {
         dashboard: 'view-dashboard',
@@ -21,6 +23,7 @@ const Router = (() => {
         agents:    'view-agents',
         mytasks:   'view-mytasks',
         settings:  'view-settings',
+        ...Object.fromEntries(CRM_ROUTES.map(r => [r, 'view-crm'])),
     };
 
     let _currentRoute = null;
@@ -28,7 +31,7 @@ const Router = (() => {
 
     function parseHash(hash) {
         const raw = (hash || window.location.hash).replace(/^#/, '').replace(/\/$/, '');
-        const parts = raw.split('/').filter(p => p !== '');
+        const parts = raw.split('?')[0].split('/').filter(p => p !== '');
         let view = parts[0] || DEFAULT_VIEW;
         let projectId = null;
         if (parts.length > 1) {
@@ -104,6 +107,10 @@ const Router = (() => {
     }
 
     function renderView(view, projectId) {
+        if (CRM_ROUTES.includes(view)) {
+            Crm.render();
+            return;
+        }
         switch (view) {
             case 'dashboard':
                 window.Dashboard && Dashboard.render();
@@ -145,6 +152,17 @@ const Router = (() => {
             agents:    'Agent Activity',
             mytasks:   'My Tasks',
             settings:  'Settings',
+            crm:       'Command Center',
+            leads:     'Leads Pipeline',
+            customers: 'Customers',
+            products:  'Products & Stock',
+            quotations: 'Quotations',
+            invoices:  'GST Invoices',
+            documents: 'Document',
+            tickets:   'Service Tickets',
+            contracts: 'Warranty & AMC',
+            team:      'Team & Roles',
+            company:   'Company Settings',
         };
 
         const esc = window.UI ? UI.escHtml : (s => String(s ?? ''));

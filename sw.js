@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flowboard-cache-v7';
+const CACHE_NAME = 'flowboard-cache-v8';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -17,6 +17,8 @@ const ASSETS_TO_CACHE = [
   './js/speech-to-text.js',
   './js/reports.js',
   './js/ui.js',
+  './js/crm-data.js',
+  './js/crm.js',
 ];
 
 // Install Event - cache core assets

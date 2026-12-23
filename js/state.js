@@ -174,8 +174,7 @@ const State = (() => {
         // sessionActive is always derived from it, never stored
         // independently; a legacy record with only the old boolean seeds
         // count at 1 so a session already marked live doesn't silently
-        // read idle after this migration. Mirrors mcp-server/src/domain.js
-        // hydrateAgent.
+        // read idle after this migration.
         agent.sessionCount = Number.isFinite(agent.sessionCount) && agent.sessionCount >= 0
             ? Math.floor(agent.sessionCount)
             : (agent.sessionActive === true ? 1 : 0);
@@ -186,7 +185,7 @@ const State = (() => {
 
     /**
      * Date.now() alone collides when several agents are created inside the same
-     * millisecond — which a human never does but the MCP server easily can, and
+     * millisecond — which a human never does but a script easily can, and
      * two agents sharing an id means deleting one deletes both.
      */
     function nextAgentId() {
@@ -373,7 +372,7 @@ const State = (() => {
             // only decides whether to *keep or drop* a whole record, never
             // merges individual fields) — so calling save() here unconditionally
             // would echo the snapshot just read straight back to Firebase and
-            // silently clobber any field an MCP session wrote in between this
+            // silently clobber any field an agent session wrote in between this
             // read and that tab's next debounced push (e.g. start_session's
             // sessionActive/sessionCount, set moments after this load ran).
             // Only push back to Firebase when local normalization actually
@@ -392,7 +391,7 @@ const State = (() => {
      * Chats are pulled here on their own (not folded into the periodic
      * syncToFirebase push) because that push is a wholesale last-write-wins
      * overwrite of the whole collection — fine for single-editor data like
-     * tasks, but chats are appended concurrently by the MCP server (agents)
+     * tasks, but chats are appended concurrently by agents
      * while a browser tab is open, so a full overwrite could erase messages
      * this tab never saw. Reads are safe either way; only writes need care —
      * see Chats.send below, which appends via a fresh read instead.
@@ -432,11 +431,10 @@ const State = (() => {
     /**
      * Reserve `count` sequential "TASK-N" keys through Firebase's shared,
      * CAS-protected counter (firebase-rest-integration.js
-     * allocateTaskKeyNumbers — mirrors mcp-server/src/store.js of the same
-     * name). Minting keys from this tab's own `_taskCounter` alone is how
+     * allocateTaskKeyNumbers). Minting keys from this tab's own `_taskCounter` alone is how
      * the board ended up with duplicate live TASK-513/TASK-505 keys: this
      * tab's counter reflects whatever was in localStorage at load time, and
-     * an MCP agent (or another tab) can create tasks against fresher data
+     * an agent (or another tab) can create tasks against fresher data
      * in between without this tab ever finding out.
      *
      * Falls back to the local counter when offline/Firebase is unreachable,
@@ -646,8 +644,7 @@ const State = (() => {
                 return null;
             }
 
-            // An agentId always wins the assignee string — mirrors resolveOwner
-            // in the MCP server and keeps every string-based read site (My
+            // An agentId always wins the assignee string — keeps every string-based read site (My
             // Tasks, CSV export, command palette, card avatars) showing the
             // agent, not a stale default.
             const owningAgent = fields.agentId != null ? Agents.get(fields.agentId) : null;
@@ -737,8 +734,7 @@ const State = (() => {
             }
 
             // Dragging an agent's active task into "To Be Tested", "In
-            // Review", or back into "Backlog" frees the agent, same as
-            // move_task on the MCP side — it's waiting on a human now (or
+            // Review", or back into "Backlog" frees the agent — it's waiting on a human now (or
             // isn't ready yet), not tying up the agent (TASK-572, generalized
             // in TASK-666 to the same isBlockedColumn set statusFor and the
             // queue already use — leaving out Backlog/In Review here was
@@ -754,8 +750,7 @@ const State = (() => {
             }
 
             // Dragging an agent's active task into a column literally named
-            // "Done" finishes it — mirrors mcp-server/src/tools.js move_task's
-            // autoFinish, which only the MCP path had until now. Without this,
+            // "Done" finishes it. Without this,
             // a task moved to Done through the web UI (kanban drag, the
             // list-view status dropdown, or the task panel) kept agentDoneAt
             // null forever and left the agent's currentTaskId stuck pointing
@@ -996,8 +991,7 @@ const State = (() => {
      * queue from the Agent Activity tab (TASK-513) — a task carrying a
      * `queueOrder` sorts by that instead, ahead of anything untouched, which
      * keeps a manual reorder sticky instead of being nudged back into place
-     * every time an older task gets assigned. Mirrors
-     * mcp-server/src/domain.js queueSortCompare.
+     * every time an older task gets assigned.
      */
     function queueSortCompare(a, b) {
         const ao = a.queueOrder, bo = b.queueOrder;
@@ -1062,8 +1056,7 @@ const State = (() => {
     /**
      * A task sitting in "In Review" or "To Be Tested" is mid-review, not open
      * work — an agent should only ever pick up something still in "To Do" (or
-     * whatever pre-review column a project uses). Mirrors mcp-server/src/domain.js
-     * isReviewColumn (TASK-571).
+     * whatever pre-review column a project uses) (TASK-571).
      */
     function isReviewColumn(task) {
         if (!task) return false;
@@ -1083,8 +1076,7 @@ const State = (() => {
     /**
      * A task sitting in a column literally named "To Be Tested" is done from
      * the agent's side and waiting on a human — it stays assigned, but no
-     * longer ties up the agent (TASK-572). Mirrors mcp-server/src/domain.js
-     * isToBeTestedColumn.
+     * longer ties up the agent (TASK-572).
      */
     function isToBeTestedColumn(task) {
         if (!task) return false;
@@ -1096,9 +1088,7 @@ const State = (() => {
 
     /**
      * Exact-match "Done", not the looser Tasks.isDoneColumn (which matches
-     * any name containing "done"). Mirrors mcp-server/src/tools.js move_task's
-     * isDoneColumn check, since this drives the same auto-finish behavior
-     * that function already has — see Tasks.update below (TASK-602).
+     * any name containing "done"), since this drives auto-finish — see Tasks.update below (TASK-602).
      */
     function isDoneColumnExact(task) {
         if (!task) return false;
@@ -1110,8 +1100,7 @@ const State = (() => {
 
     /**
      * Exact-match "To Do" — the only column a task can sit in and still show
-     * up in queueForAgent's listing (TASK-607). Mirrors mcp-server/src/domain.js
-     * isToDoColumn.
+     * up in queueForAgent's listing (TASK-607).
      */
     function isToDoColumn(task) {
         if (!task) return false;
@@ -1129,8 +1118,7 @@ const State = (() => {
      * assigned first, and shouldn't sit idle because everything ready in its
      * own project happens to be behind an older, still-blocked task from
      * elsewhere (TASK-573). Falls back to the oldest ready task across all
-     * projects when its own project has nothing left. Mirrors
-     * mcp-server/src/domain.js pickNextForAgent.
+     * projects when its own project has nothing left.
      */
     function promoteNextForAgent(agentId, preferProjectId) {
         const agent = _data.agents.find(a => a.id == agentId);
@@ -1148,7 +1136,7 @@ const State = (() => {
     // ── Agent accessors ───────────────────────────────────
     /**
      * Agents are profiles Claude adopts when working a task, stored alongside
-     * projects and tasks so the MCP server and the UI see the same records.
+     * projects and tasks.
      *
      * `assignee` stays a plain display string and is kept in sync with the
      * agent's name. Every existing read site (My Tasks, card avatars, the CSV
@@ -1160,7 +1148,7 @@ const State = (() => {
         /** Loose id match so string ids from DOM / Firebase still resolve. */
         get(id)    { return _data.agents.find(a => a.id == id); },
         bySlug(sl) { return _data.agents.find(a => a.slug === String(sl || '').toLowerCase()); },
-        /** Accept either an id or a slug — the MCP tools take both. */
+        /** Accept either an id or a slug. */
         resolve(ref) { return this.get(ref) || this.bySlug(ref) || null; },
         enabled()  { return _data.agents.filter(a => a.enabled !== false); },
         taskCount(id) { return _data.tasks.filter(t => t.agentId == id).length; },
@@ -1294,8 +1282,7 @@ const State = (() => {
         },
 
         /**
-         * Mark this agent's terminal/Claude Desktop session as live — mirrors
-         * mcp-server/src/tools.js start_session. Also moves its already-
+         * Mark this agent's terminal/Claude Desktop session as live. Also moves its already-
          * claimed active task to In Progress for the first time, if it
          * hasn't been already (TASK-574).
          */
@@ -1327,7 +1314,7 @@ const State = (() => {
             return { agent, task: task || null };
         },
 
-        /** Mirrors mcp-server/src/tools.js end_session. Leaves tasks untouched. */
+        /** Leaves tasks untouched. */
         endSession(agentId) {
             const agent = this.get(agentId);
             if (!agent) return null;
@@ -1358,8 +1345,7 @@ const State = (() => {
 
         /**
          * Idle / working, and how deep its queue is — what the Settings row
-         * shows. `working` stays assignment-based (mirrors
-         * mcp-server/src/domain.js agentStatus); `live` is whether a
+         * shows. `working` stays assignment-based; `live` is whether a
          * terminal/Claude Desktop session has actually marked itself present
          * (TASK-574) — render the Working/Idle pill from `working && live`,
          * not `working` alone.

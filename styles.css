@@ -3957,8 +3957,7 @@ input.form-control--inline { padding: 5px 10px; }
 
 /* ══════════════════════════════════════════════════════════
    AGENTS
-   Agent profiles assignable to tasks and driven by Claude
-   through the MCP server.
+   Agent profiles assignable to tasks.
    ══════════════════════════════════════════════════════════ */
 
 /* A rounded square reads as an agent; the plain circle stays a person.

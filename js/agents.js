@@ -4,8 +4,7 @@
  * assignee picker shared by the task modal.
  *
  * An agent is a profile Claude adopts when it works a task. Profiles are
- * plain FlowBoard data, so the MCP server in mcp-server/ reads and writes
- * exactly the same records through Firebase.
+ * plain FlowBoard data, synced through Firebase.
  */
 
 const Agents = (() => {

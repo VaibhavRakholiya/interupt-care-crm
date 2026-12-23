@@ -1,7 +1,6 @@
 /**
  * FlowBoard — Chat Module (TASK-519)
- * Per-project chat log. Agents post system messages here (via the MCP
- * server's move_task/assign_task/finish_task tools) when a task changes
+ * Per-project chat log. Agents post system messages here when a task changes
  * status, moves to review, or an agent goes idle; humans can post plain
  * messages from the composer. New messages surface as an in-app toast and,
  * where permitted, a desktop Notification.

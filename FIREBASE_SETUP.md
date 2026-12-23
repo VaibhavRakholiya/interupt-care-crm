@@ -73,13 +73,12 @@ by hand (or you can run `firebase deploy --only database` yourself after
 
 **⚠️ Also review before publishing**: this same database backs the FlowBoard
 agent board (`timetracker/flowboard_projects`, `flowboard_tasks`,
-`flowboard_agents`, `flowboard_chats`), read and written by the `mcp-server/`
-FlowBoard MCP tool that Claude Code agents (including the one that wrote this
-change) use directly over unauthenticated REST — it has no Firebase Auth
-session and no ID token to send. Publishing these rules as written will lock
+`flowboard_agents`, `flowboard_chats`), read and written by external agent
+tooling (not part of this repo) directly over unauthenticated REST — it has no
+Firebase Auth session and no ID token to send. Publishing these rules as written will lock
 those agents out of the board along with anyone else, so they will need
 either a scoped rule exemption for the `flowboard_*` keys or a service-account
-based auth path for `mcp-server/src/store.js` *before* this is published,
+based auth path for that tooling *before* this is published,
 not after.
 
 4. Click "Publish"

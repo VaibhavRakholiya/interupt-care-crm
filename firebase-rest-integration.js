@@ -78,8 +78,7 @@ class FirebaseRESTIntegration {
         }
     }
 
-    // RTDB may hand back an array, a numeric-keyed object, or null. Mirrors
-    // mcp-server/src/store.js coerceArray.
+    // RTDB may hand back an array, a numeric-keyed object, or null.
     _coerceArray(v) {
         if (v == null) return [];
         if (Array.isArray(v)) return v.filter(x => x != null);
@@ -96,7 +95,7 @@ class FirebaseRESTIntegration {
     //
     // A blind `PUT` of this tab's whole in-memory collection used to be how
     // every save worked. That is how the board lost tasks: this tab's local
-    // array reflects only what it has loaded/edited itself, so a task an MCP
+    // array reflects only what it has loaded/edited itself, so a task an
     // agent (or another tab) created after this tab's last load simply isn't
     // in it — and a blind overwrite deletes it from Firebase along with
     // pushing this tab's own changes. For an array collection (tasks,
@@ -292,10 +291,9 @@ class FirebaseRESTIntegration {
     }
 
     // Atomically reserve `count` sequential task-key numbers via Firebase's
-    // ETag compare-and-set (mirrors mcp-server/src/store.js
-    // allocateTaskKeyNumbers). The browser used to mint "TASK-N" locally by
+    // ETag compare-and-set. The browser used to mint "TASK-N" locally by
     // scanning its own possibly-stale localStorage copy of the task list,
-    // which is how the board ended up with two live TASK-513s: an MCP agent
+    // which is how the board ended up with two live TASK-513s: an agent
     // and a browser tab each computed "next" from data the other one had
     // already moved past. Routing both writers through the same shared
     // counter node closes that gap.

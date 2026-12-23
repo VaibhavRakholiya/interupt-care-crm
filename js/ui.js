@@ -343,7 +343,7 @@ const UI = (() => {
                 openShortcutsSheet();
             } else if (e.key.toLowerCase() === 'r') {
                 e.preventDefault();
-                document.getElementById('headerRefreshCloudBtn')?.click();
+                Crm.render();
             }
         });
     }
@@ -463,8 +463,6 @@ const UI = (() => {
             if (e.target.closest('#logoutBtn')) return;
             Router.navigate('settings');
         });
-
-        document.getElementById('headerRefreshCloudBtn')?.addEventListener('click', () => Crm.render());
 
         // ── Sidebar toggle ─────────────────────────────────
         const sidebar = document.getElementById('sidebar');

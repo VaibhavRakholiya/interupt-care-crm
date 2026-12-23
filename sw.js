@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   './firebase-config.js',
   './firebase-rest-integration.js',
   './manifest.json',
+  './icons/icon.svg',
   './js/router.js',
   './js/ui.js',
   './js/crm-data.js',

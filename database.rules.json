@@ -1,8 +1,63 @@
 {
   "rules": {
     "interrupt-care-crm": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      "users": {
+        ".read": "auth != null && (!data.exists() || data.child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth != null && data.child(auth.uid).child('role').val() === 'admin'",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('id').val() === $uid && newData.child('email').val() === auth.token.email && newData.child('name').isString() && (newData.child('role').val() === 'pending' || (newData.child('role').val() === 'admin' && !root.child('interrupt-care-crm/users').exists()))"
+        }
+      },
+      "settings": {
+        ".read": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val().matches(/^(admin|sales|technician)$/)",
+        ".write": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin'"
+      },
+      "leads": {
+        ".read": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val().matches(/^(admin|sales)$/)",
+        ".write": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val().matches(/^(admin|sales)$/)"
+      },
+      "customers": {
+        ".read": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val().matches(/^(admin|sales|technician)$/)",
+        "$id": {
+          ".write": "auth != null && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'sales' && newData.exists()))"
+        }
+      },
+      "products": {
+        ".read": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val().matches(/^(admin|sales)$/)",
+        "$id": {
+          ".write": "auth != null && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'sales' && newData.exists()))"
+        }
+      },
+      "documents": {
+        ".read": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val().matches(/^(admin|sales)$/)",
+        "$id": {
+          ".write": "auth != null && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'sales' && newData.exists()))"
+        }
+      },
+      "tickets": {
+        ".indexOn": "assigned_to",
+        ".read": "auth != null && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && query.orderByChild === 'assigned_to' && query.equalTo === auth.uid))",
+        ".write": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin'",
+        "$id": {
+          "$field": {
+            ".write": "auth != null && $field.matches(/^(status|diagnosis|parts_replaced)$/) && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && data.parent().child('assigned_to').val() === auth.uid",
+            "$entry": {
+              ".write": "auth != null && $field === 'log' && !data.exists() && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && root.child('interrupt-care-crm/tickets').child($id).child('assigned_to').val() === auth.uid"
+            }
+          }
+        }
+      },
+      "contracts": {
+        ".read": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin'",
+        ".write": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin'"
+      },
+      "counters": {
+        "$counter": {
+          ".read": "auth != null && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'sales' && !$counter.beginsWith('TKT')))",
+          ".write": "auth != null && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'sales' && !$counter.beginsWith('TKT')))"
+        }
+      }
     },
     "timetracker": {
       ".read": true,

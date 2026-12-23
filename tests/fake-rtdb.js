@@ -16,11 +16,16 @@ globalThis.createFakeRtdb = (root = {}) => {
     };
     const etag = (p) => JSON.stringify(get(p));
     const fetch = async (url, { method = 'GET', headers = {}, body } = {}) => {
-        const path = new URL(url).pathname.replace(/\.json$/, '');
+        const { pathname, searchParams } = new URL(url);
+        const path = pathname.replace(/\.json$/, '');
         const reply = (status, data) => new Response(JSON.stringify(data), { status, headers: { etag: encodeURIComponent(etag(path)) } });
         if (headers['if-match'] && headers['if-match'] !== encodeURIComponent(etag(path))) return reply(412, null);
         if (method === 'PUT') set(path, JSON.parse(body));
         if (method === 'PATCH') Object.entries(JSON.parse(body)).forEach(([k, v]) => set(`${path}/${k}`, v));
+        if (searchParams.has('orderBy')) {
+            const key = JSON.parse(searchParams.get('orderBy')), value = JSON.parse(searchParams.get('equalTo'));
+            return reply(200, Object.fromEntries(Object.entries(get(path) || {}).filter(([, r]) => r[key] === value)));
+        }
         return reply(200, get(path));
     };
     return { fetch, get };

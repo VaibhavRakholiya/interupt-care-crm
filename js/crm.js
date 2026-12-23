@@ -378,11 +378,12 @@ const Crm = (() => {
                 <td><a href="#customers/${esc(d.customer_id)}">${esc(d.customer.name)}</a><small>${d.items.length} item${d.items.length === 1 ? '' : 's'} · ${d.tax_mode === 'intra' ? 'CGST+SGST' : 'IGST'}</small></td>
                 <td>${fmtDate(d.date)}</td>
                 <td class="crm-mono"><strong>${inr(d.total)}</strong>${d.status === 'partial' ? `<small>due ${inr(d.total - d.amount_paid)}</small>` : ''}</td>
-                <td>${isQ && write ? selectHtml(`data-change="quote-status" data-id="${esc(d.id)}" aria-label="Status"`, opts(QUOTE_STATUSES), d.status) : pill(d.status)}</td>
+                <td>${isQ && write && !d.converted_invoice_id ? selectHtml(`data-change="quote-status" data-id="${esc(d.id)}" aria-label="Status"`, opts(QUOTE_STATUSES), d.status) : pill(d.status)}</td>
                 <td><div class="crm-actions">
                     ${link(`documents/${d.id}/print`, '', { ico: 'fa-print', title: 'Print', cls: 'btn btn-ghost btn-icon btn-sm' })}
-                    ${isQ && write ? link(`documents/${d.id}/edit`, '', { ico: 'fa-pen', title: 'Edit', cls: 'btn btn-ghost btn-icon btn-sm' }) +
-                        (d.converted_invoice_id ? '<span class="crm-ok">Invoiced</span>' : button('doc-convert', 'Invoice', { id: d.id, ico: 'fa-right-left' })) : ''}
+                    ${isQ && write ? (d.converted_invoice_id ? '<span class="crm-ok">Invoiced</span>' :
+                        link(`documents/${d.id}/edit`, '', { ico: 'fa-pen', title: 'Edit', cls: 'btn btn-ghost btn-icon btn-sm' }) +
+                        button('doc-convert', 'Invoice', { id: d.id, ico: 'fa-right-left' })) : ''}
                     ${!isQ && write && d.status !== 'paid' ? button('doc-pay', 'Payment', { id: d.id, ico: 'fa-indian-rupee-sign' }) : ''}
                     ${can('docs:delete') ? iconButton('doc-delete', d.id, 'fa-trash', 'Delete') : ''}</div></td></tr>`), `No ${type}s yet`));
     }
@@ -504,7 +505,7 @@ const Crm = (() => {
     function printPage(id, action) {
         const d = D.find('documents', id);
         if (!d) return page(header('Billing', 'Document not found', '', link('quotations', 'Quotations')), '');
-        if (action === 'edit' && d.doc_type === 'quotation') return can('docs:write') ? editorPage('quotation', d) : noAccess();
+        if (action === 'edit' && d.doc_type === 'quotation' && !d.converted_invoice_id) return can('docs:write') ? editorPage('quotation', d) : noAccess();
         const s = D.db().settings, c = d.customer, isInv = d.doc_type === 'invoice';
         const company = s.company_name || 'Your business name';
         const message = `Dear ${c.name}, your ${d.doc_type} ${d.number} for ${inr(d.total)} from ${company}. Thank you!`;
@@ -737,6 +738,7 @@ const Crm = (() => {
     }
 
     function updateNav() {
+        document.getElementById('sidebarUserRole').textContent = label(D.me().role);
         NAV.forEach((n) => { document.getElementById(`nav-${n.route}`).hidden = !can(n.perm); });
         document.querySelector('#nav-tickets .nav-label').textContent = can('tickets:manage') ? 'Service Tickets' : 'My Jobs';
     }

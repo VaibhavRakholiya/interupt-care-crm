@@ -4,7 +4,7 @@ require('./fake-rtdb.js');
 
 globalThis.window = globalThis;
 globalThis.localStorage = { getItem: () => null };
-globalThis.firebaseRESTIntegration = { databaseURL: 'https://db.test', withAuth: async (u) => u };
+globalThis.firebaseRESTIntegration = { databaseURL: 'https://db.test', withAuth: async (u) => `${u}?auth=t`, getIdToken: async () => 't' };
 require('../js/crm-data.js');
 const C = globalThis.CrmData;
 
@@ -71,15 +71,49 @@ test('quotation to invoice moves stock once, payment settles, delete restores', 
     assert.equal(C.find('products', p.id).stock, 7);
     assert.equal(C.find('products', svc.id).stock, 0);
     await assert.rejects(C.convertQuotation(q.id), /already/);
+    await assert.rejects(C.saveDocument(q.id, { ...q, notes: 'changed' }), /already invoiced/);
     await assert.rejects(C.removeCustomer(c.id), /cannot be deleted/);
 
     assert.equal((await C.recordPayment(inv.id, 72)).status, 'partial');
-    const paid = await C.recordPayment(inv.id, 9999);
+    await assert.rejects(C.recordPayment(inv.id, 9999), /Only ₹[\d,.]+ is due/);
+    assert.equal(C.find('documents', inv.id).amount_paid, 72);
+    const paid = await C.recordPayment(inv.id, inv.total - 72);
     assert.deepEqual([paid.status, paid.amount_paid], ['paid', paid.total]);
 
     await C.removeDocument(inv.id);
     assert.equal(C.find('products', p.id).stock, 10);
     assert.equal(C.find('documents', q.id).converted_invoice_id, undefined);
+});
+
+test('an invoice cannot sell more than is in stock', async () => {
+    const c = await customer(), p = await product({ stock: 2 });
+    const make = (...qtys) => C.saveDocument(null, { doc_type: 'invoice', customer_id: c.id, date: '2026-12-23', due_date: '', tax_mode: 'intra', items: qtys.map((qty) => line({ product_id: p.id, qty })), notes: '' });
+    await assert.rejects(make(2, 1), /Not enough stock of UPS: 3 needed, 2 available/);
+    assert.equal(C.db().documents.length, 0);
+    await make(1, 1);
+    assert.equal(C.find('products', p.id).stock, 0);
+});
+
+test('each role loads only the data it may read', async () => {
+    const c = await customer();
+    await product();
+    const ticket = (assigned_to) => C.saveTicket(null, { customer_id: c.id, issue: 'x', type: 'repair', priority: 'high', assigned_to });
+    await ticket('bob');
+    await ticket('');
+    signIn('bob');
+    await C.load();
+    assert.deepEqual([C.me().role, C.db().customers.length, C.db().users.length], ['pending', 0, 1]);
+
+    const as = async (role) => {
+        signIn('owner');
+        await C.load();
+        await C.setRole('bob', role);
+        signIn('bob');
+        await C.load();
+        return ['customers', 'products', 'tickets', 'users'].map((n) => C.db()[n].length);
+    };
+    assert.deepEqual(await as('technician'), [1, 0, 1, 1]);
+    assert.deepEqual(await as('sales'), [1, 1, 0, 1]);
 });
 
 test('parallel invoices get different numbers', async () => {

@@ -10,7 +10,17 @@ The app uses Firebase Authentication (email and password) for sign-in and the Re
 
 ## Database rules
 
-`database.rules.json` requires a signed-in user for every read and write under `interrupt-care-crm`.
+`database.rules.json` enforces the CRM roles, so nobody can get around them by calling the database directly:
+
+- Pending: can only read their own team record. Nobody except an admin can change a role.
+- Technician: reads customers, company settings and their own tickets, and updates the work on those tickets.
+- Sales: reads and edits leads, customers, products, quotations and invoices. Only leads can be deleted.
+- Admin: everything.
+
+If you change what a role may read, change `READS` in `js/crm-data.js` to match.
+Publish the rules together with the app: an app version from before these rules cannot load data under
+them, and technicians cannot load their jobs until they are published.
+
 The app also refuses to send a request when nobody is signed in, but only the published rules stop
 someone who calls the database URL directly.
 

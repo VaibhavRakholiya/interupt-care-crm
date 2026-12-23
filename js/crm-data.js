@@ -29,6 +29,12 @@ const CrmData = (() => {
         technician: ['tickets:read'],
         pending:    [],
     };
+    // What each role may read; database.rules.json enforces the same list.
+    const READS = {
+        admin:      ['settings', 'leads', 'customers', 'products', 'documents', 'tickets', 'contracts', 'users'],
+        sales:      ['settings', 'leads', 'customers', 'products', 'documents'],
+        technician: ['settings', 'customers', 'tickets'],
+    };
     const DEFAULT_SETTINGS = {
         company_name: '', tagline: '', gstin: '', state: 'Maharashtra', phone: '', email: '',
         address: '', bank_details: '', terms: '', battery_replace_months: 36,
@@ -134,11 +140,12 @@ const CrmData = (() => {
 
     const newId = (prefix) => `${prefix}_${crypto.randomUUID()}`;
 
-    async function request(path, { method = 'GET', body, headers = {} } = {}) {
+    async function request(path, { method = 'GET', body, headers = {}, query = '' } = {}) {
         const api = window.firebaseRESTIntegration;
-        const res = await fetch(await api.withAuth(`${api.databaseURL}/interrupt-care-crm${path}.json`), {
+        const res = await fetch(await api.withAuth(`${api.databaseURL}/interrupt-care-crm${path}.json`) + query, {
             method, headers, body: body === undefined ? undefined : JSON.stringify(body),
         });
+        if (res.status === 401) throw Object.assign(new Error('Your role does not allow this, or your session has ended.'), { denied: true });
         if (!res.ok && res.status !== 412) throw new Error(`Could not reach the CRM data (HTTP ${res.status}).`);
         return res;
     }
@@ -156,24 +163,38 @@ const CrmData = (() => {
         throw new Error('Someone else is saving at the same time. Please try again.');
     }
 
-    // shortcut: every load reads the whole CRM node, move to per-collection queries past a few thousand records
+    /** The signed-in person's team record, created on their first visit. */
+    async function loadMe(user) {
+        const path = `/users/${user.uid}`;
+        const saved = await (await request(path)).json();
+        if (saved) return saved;
+        // The first person in sets up the business; everyone after needs approval.
+        // Only an empty team list is readable here, so a refusal means others exist.
+        const isFirst = await request('/users').then(async (res) => !(await res.json()), (e) => {
+            if (e.denied) return false;
+            throw e;
+        });
+        return transact(path, (mine) => mine || {
+            id: user.uid, email: user.email || '',
+            name: user.displayName || localStorage.getItem('username') || '',
+            role: isFirst ? 'admin' : 'pending',
+        });
+    }
+
+    // shortcut: every load reads whole collections, move to per-collection queries past a few thousand records
     async function load() {
         const turn = ++_loadsStarted;
-        const raw = (await (await request('')).json()) || {};
+        await window.firebaseRESTIntegration.getIdToken();   // waits for a saved login to be restored
         const user = window.firebaseAuth.currentUser;
         if (!user) throw new Error('Your session has ended. Please sign in again.');
 
-        if (!raw.users?.[user.uid]) {
-            raw.users = await transact('/users', (users) => ({
-                ...users,
-                [user.uid]: users?.[user.uid] || {
-                    id: user.uid, email: user.email || '',
-                    name: user.displayName || localStorage.getItem('username') || '',
-                    // The first person in sets up the business; everyone after needs approval.
-                    role: users ? 'pending' : 'admin',
-                },
-            }));
-        }
+        const me = await loadMe(user);
+        const raw = { users: { [user.uid]: me } };
+        await Promise.all((READS[me.role] || []).map(async (name) => {
+            const ownOnly = name === 'tickets' && me.role === 'technician';
+            const query = ownOnly ? `&orderBy="assigned_to"&equalTo=${encodeURIComponent(JSON.stringify(user.uid))}` : '';
+            raw[name] = await (await request(`/${name}`, { query })).json();
+        }));
 
         // A slow read that began before a save must not replace the newer data.
         if (turn < _loadShown) return;
@@ -263,18 +284,31 @@ const CrmData = (() => {
 
     const adjustStock = (id, delta) => commit({ [`products/${id}/stock`]: { '.sv': { increment: delta } } });
 
-    /** Stock changes for an invoice's lines: sign -1 to sell, +1 to put back. */
-    function stockMoves(items, sign) {
+    /** Quantity per stocked product across an invoice's lines. */
+    function stockNeeded(items) {
         const qty = {};
         items.forEach((it) => {
             const product = it.product_id && find('products', it.product_id);
             if (product && product.category !== 'service') qty[product.id] = (qty[product.id] || 0) + it.qty;
         });
-        return Object.fromEntries(Object.entries(qty).map(([id, n]) => [`products/${id}/stock`, { '.sv': { increment: sign * n } }]));
+        return qty;
+    }
+
+    /** Stock changes for an invoice's lines: sign -1 to sell, +1 to put back. */
+    function stockMoves(items, sign) {
+        return Object.fromEntries(Object.entries(stockNeeded(items)).map(([id, n]) => [`products/${id}/stock`, { '.sv': { increment: sign * n } }]));
+    }
+
+    function checkStock(items) {
+        Object.entries(stockNeeded(items)).forEach(([id, qty]) => {
+            const { name, stock } = find('products', id);
+            if (qty > stock) throw new Error(`Not enough stock of ${name}: ${qty} needed, ${stock} available.`);
+        });
     }
 
     async function createDocument(fields, extra = () => ({})) {
         const isInvoice = fields.doc_type === 'invoice';
+        if (isInvoice) checkStock(fields.items);
         const c = mustFind('customers', fields.customer_id);
         const id = newId('d');
         const totals = computeTotals(fields.items, fields.tax_mode);
@@ -293,7 +327,9 @@ const CrmData = (() => {
     async function saveDocument(id, fields) {
         await load();
         if (!id) return createDocument(fields);
-        if (mustFind('documents', id).doc_type !== 'quotation') throw new Error('An issued invoice cannot be edited.');
+        const before = mustFind('documents', id);
+        if (before.doc_type !== 'quotation') throw new Error('An issued invoice cannot be edited.');
+        if (before.converted_invoice_id) throw new Error('This quotation is already invoiced, so it cannot be edited.');
         const { date, due_date, tax_mode, items, notes } = fields;
         await commit(fieldUpdates(`documents/${id}`, { date, due_date, tax_mode, items, notes, ...computeTotals(items, tax_mode) }));
         return find('documents', id);
@@ -316,7 +352,9 @@ const CrmData = (() => {
         if (!(amount > 0)) throw new Error('Enter an amount above zero.');
         await load();
         const d = mustFind('documents', id);
-        const paid = Math.min(round2(d.amount_paid + amount), d.total);
+        const due = round2(d.total - d.amount_paid);
+        if (round2(amount) > due) throw new Error(`Only ${inr(due, 2)} is due on ${d.number}. Enter that amount or less.`);
+        const paid = round2(d.amount_paid + amount);
         await commit(fieldUpdates(`documents/${id}`, { amount_paid: paid, status: paymentStatus(paid, d.total) }));
         return find('documents', id);
     }

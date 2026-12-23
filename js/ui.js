@@ -142,7 +142,7 @@ const UI = (() => {
         const ctx = canvas.getContext('2d');
 
         const style = getComputedStyle(document.documentElement);
-        const colors = ['--primary', '--accent-2', '--chart-3', '--chart-4', '--status-done']
+        const colors = ['--brand', '--chart-2', '--chart-3', '--chart-4', '--status-done']
             .map(v => style.getPropertyValue(v).trim())
             .filter(Boolean);
 
@@ -479,7 +479,7 @@ const UI = (() => {
         if (timerBtn) {
             timerBtn.innerHTML = `<i class="fa-solid ${running ? 'fa-stop' : 'fa-play'}"></i>`;
             timerBtn.title = running ? 'Stop timer' : 'Start timer';
-            timerBtn.style.color = running ? '#22c55e' : '';
+            timerBtn.style.color = running ? 'var(--status-done)' : '';
         }
 
         // Options button
@@ -1412,7 +1412,7 @@ const UI = (() => {
         });
 
         document.querySelector('meta[name="theme-color"]')
-            ?.setAttribute('content', theme === 'dark' ? '#0b0a12' : '#faf9ff');
+            ?.setAttribute('content', theme === 'dark' ? '#0f172a' : '#ffffff');
     }
 
     function toggleTheme() {

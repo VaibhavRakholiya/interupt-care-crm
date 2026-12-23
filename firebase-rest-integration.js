@@ -19,9 +19,10 @@ window.firebaseRESTIntegration = {
         return user ? user.getIdToken() : null;
     },
 
-    /** Appends the signed-in user's ID token so requests pass rules that require `auth != null`. */
+    /** Signs a request URL. Throws when nobody is signed in, so no request is ever sent without a login. */
     async withAuth(url) {
         const token = await this.getIdToken();
-        return token ? `${url}?auth=${encodeURIComponent(token)}` : url;
+        if (!token) throw new Error('Your session has ended. Please sign in again.');
+        return `${url}?auth=${encodeURIComponent(token)}`;
     },
 };

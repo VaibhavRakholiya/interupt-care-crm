@@ -10,9 +10,15 @@ The app uses Firebase Authentication (email and password) for sign-in and the Re
 
 ## Database rules
 
-`database.rules.json` holds the rules this app needs. Nothing deploys it automatically: paste the
-rules into Realtime Database > Rules in the console.
+`database.rules.json` requires a signed-in user for every read and write under `interrupt-care-crm`.
+The app also refuses to send a request when nobody is signed in, but only the published rules stop
+someone who calls the database URL directly.
 
-**Check before publishing:** publishing replaces the rules of the whole database. The current database
-is shared with the task board under `timetracker`, whose external tooling reads and writes without
-signing in, so rules that require sign-in there will lock that tooling out.
+Nothing deploys the rules automatically. To publish them, open Realtime Database > Rules in the
+console, compare the live rules with this file, then paste and publish.
+
+- Publishing replaces the rules of the whole database.
+- Do not leave `.read` or `.write` set to `true` at the top level. In the Realtime Database a parent
+  that allows access cannot be restricted by a child, so it would keep the CRM data public.
+- `timetracker` belongs to a separate task board in the same database. Its tooling does not sign in,
+  so it is left open here. Remove that entry when the CRM has its own database.

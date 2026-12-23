@@ -21,6 +21,12 @@ const line = (over) => ({ product_id: '', description: 'UPS', hsn: '8504', qty: 
 const customer = () => C.save('customers', null, { name: 'Asha', phone: '98', company: '', gstin: '', address: '', city: '', state: 'Goa', notes: '' });
 const product = (over) => C.save('products', null, { name: 'UPS', category: 'ups', stock: 10, min_stock: 2, price: 100, ...over });
 
+test('data is stored under interrupt-care-crm only', async () => {
+    await customer();
+    assert.equal(Object.keys(rtdb.get('/interrupt-care-crm/customers')).length, 1);
+    assert.equal(rtdb.get('/timetracker'), null);
+});
+
 test('GST totals', () => {
     const items = [line({ qty: 3, rate: 333.33, discount_pct: 10 })];
     const intra = C.computeTotals(items, 'intra');

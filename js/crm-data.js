@@ -1,7 +1,7 @@
 /**
  * CRM data layer (TASK-960): records, business rules and Firebase access.
  *
- * Everything lives under timetracker/crm, one node per record, and is written
+ * Everything lives under interrupt-care-crm, one node per record, and is written
  * with multi-path PATCHes. Two people editing different records never overwrite
  * each other, and an invoice and its stock movement land together or not at all.
  */
@@ -136,7 +136,7 @@ const CrmData = (() => {
 
     async function request(path, { method = 'GET', body, headers = {} } = {}) {
         const api = window.firebaseRESTIntegration;
-        const res = await fetch(await api.withAuth(`${api.databaseURL}/timetracker/crm${path}.json`), {
+        const res = await fetch(await api.withAuth(`${api.databaseURL}/interrupt-care-crm${path}.json`), {
             method, headers, body: body === undefined ? undefined : JSON.stringify(body),
         });
         if (!res.ok && res.status !== 412) throw new Error(`Could not reach the CRM data (HTTP ${res.status}).`);

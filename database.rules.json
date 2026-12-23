@@ -1,6 +1,6 @@
 {
   "rules": {
-    "timetracker": {
+    "interrupt-care-crm": {
       ".read": "auth != null",
       ".write": "auth != null"
     }

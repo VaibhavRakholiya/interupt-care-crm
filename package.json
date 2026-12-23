@@ -8,13 +8,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/VaibhavRakholiya/TimeTracker.git"
+    "url": "git+https://github.com/VaibhavRakholiya/interupt-care-crm.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/VaibhavRakholiya/TimeTracker/issues"
+    "url": "https://github.com/VaibhavRakholiya/interupt-care-crm/issues"
   },
-  "homepage": "https://github.com/VaibhavRakholiya/TimeTracker#readme"
+  "homepage": "https://github.com/VaibhavRakholiya/interupt-care-crm#readme"
 }

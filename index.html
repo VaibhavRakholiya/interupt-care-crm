@@ -16,7 +16,7 @@
             if (localStorage.getItem('isLoggedIn') !== 'true') {
                 window.location.replace('login.html');
             }
-            const theme = localStorage.getItem('flowboard-theme') || 'light';
+            const theme = localStorage.getItem('interrupt-care-theme') || 'light';
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
@@ -51,9 +51,9 @@
             <!-- Brand -->
             <div class="sidebar-brand">
                 <div class="sidebar-brand-logo">
-                    <i class="fa-solid fa-diagram-project"></i>
+                    <i class="fa-solid fa-bolt"></i>
                 </div>
-                <span class="sidebar-brand-text">Interrupt Care<small>Work · Time · Agents</small></span>
+                <span class="sidebar-brand-text">Interrupt Care<small>Sales · Service · AMC</small></span>
             </div>
 
             <!-- Body -->
@@ -66,48 +66,8 @@
 
                 <div class="sidebar-separator"></div>
 
-                <!-- Main navigation -->
-                <h2 class="sidebar-section-title" id="navSectionLabel">Work</h2>
-
-                <div class="nav-group" role="group" aria-labelledby="navSectionLabel">
-                    <button type="button" class="nav-item" data-route="dashboard" id="nav-dashboard">
-                        <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
-                        <span class="nav-label">Dashboard</span>
-                    </button>
-                    <button type="button" class="nav-item" data-route="mytasks" id="nav-mytasks">
-                        <i class="fa-solid fa-check-circle" aria-hidden="true"></i>
-                        <span class="nav-label">My Tasks</span>
-                        <span class="nav-badge" id="myTasksBadge" style="display:none;">0</span>
-                    </button>
-                    <button type="button" class="nav-item" data-route="agents" id="nav-agents">
-                        <i class="fa-solid fa-robot" aria-hidden="true"></i>
-                        <span class="nav-label">Agent Activity</span>
-                    </button>
-                </div>
-
-                <div class="sidebar-separator"></div>
-
-                <!-- Projects -->
-                <div class="sidebar-section-head">
-                    <h2 class="sidebar-section-title" id="projectsSectionLabel">Projects</h2>
-                    <button class="btn btn-ghost btn-icon btn-sm" id="addProjectBtn" title="New project" aria-label="New project">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    </button>
-                </div>
-
-                <div class="sidebar-projects" id="sidebarProjects" role="group" aria-labelledby="projectsSectionLabel">
-                    <!-- Populated by projects.js -->
-                </div>
-
-                <div class="sidebar-separator"></div>
-
                 <!-- Secondary nav -->
                 <div class="nav-group" role="group" aria-label="Workspace">
-                    <button type="button" class="nav-item" data-route="reports" id="nav-reports">
-                        <i class="fa-solid fa-chart-bar" aria-hidden="true"></i>
-                        <span class="nav-label">Reports</span>
-                    </button>
-
                     <button type="button" class="nav-item" id="nav-settings" data-route="settings">
                         <i class="fa-solid fa-gear" aria-hidden="true"></i>
                         <span class="nav-label">Settings</span>
@@ -120,7 +80,7 @@
                 <div class="sidebar-user" id="sidebarUser">
                     <div class="user-avatar" id="sidebarUserAvatar">A</div>
                     <div class="sidebar-bottom-text">
-                        <div class="user-name" id="sidebarUserName">Vaibhav</div>
+                        <div class="user-name" id="sidebarUserName">User</div>
                         <div class="user-role">Member</div>
                     </div>
                     <button class="btn btn-ghost btn-icon btn-sm" id="logoutBtn" title="Sign out">
@@ -140,8 +100,8 @@
 
                 <!-- Breadcrumb -->
                 <div class="header-breadcrumb" id="headerBreadcrumb" aria-label="Breadcrumb">
-                    <strong>My Tasks</strong>
-        </div>
+                    <strong>Command Center</strong>
+                </div>
 
                 <div class="header-spacer"></div>
 
@@ -154,30 +114,10 @@
                     </span>
                 </button>
 
-                <!-- Sync status -->
-                <div class="sync-status" id="syncStatus" data-state="idle" role="status" aria-live="polite">
-                    <span class="sync-dot" aria-hidden="true"></span>
-                    <span class="sync-label" id="syncLabel">Saved</span>
-                </div>
-
-                <!-- Timer indicator -->
-                <button type="button" class="timer-indicator" id="timerIndicator" aria-label="Running timer — open task">
-                    <span class="timer-dot" aria-hidden="true"></span>
-                    <span id="timerDisplay" aria-live="off">00:00:00</span>
-                </button>
-
                 <!-- Action buttons -->
                 <div class="header-actions">
-                    <button class="btn btn-primary btn-sm" id="createTaskBtn" aria-label="New Task">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                        <span>New Task</span>
-                    </button>
                     <button class="header-btn" id="headerRefreshCloudBtn" title="Refresh from Cloud" aria-label="Refresh from Cloud">
                         <i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i>
-                    </button>
-                    <button class="header-btn" id="notifBtn" title="Notifications" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
-                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
-                        <span class="notif-badge" id="notifBadge" hidden>0</span>
                     </button>
                     <button class="header-btn" id="themeToggleBtn" title="Toggle theme" aria-label="Toggle colour theme">
                         <i class="fa-solid fa-moon" id="headerThemeIcon" aria-hidden="true"></i>
@@ -191,174 +131,6 @@
                 <!-- ───────────────────────────────────── CRM ─ -->
                 <div class="view" id="view-crm">
                     <!-- Rendered by crm.js -->
-                </div>
-
-                <!-- ─────────────────────────────── DASHBOARD ─ -->
-                <div class="view" id="view-dashboard">
-                    <div class="view-header">
-                        <div>
-                            <p class="view-eyebrow">Command Center</p>
-                            <h1 class="view-title" id="dashGreeting">Dashboard</h1>
-                            <div class="view-subtitle">Your day at a glance</div>
-                        </div>
-                        <div class="view-actions">
-                            <button class="btn btn-secondary btn-sm" id="dashShortcutsBtn">
-                                <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Shortcuts
-                            </button>
-                            <button class="btn btn-primary btn-sm" id="dashAddTaskBtn">
-                                <i class="fa-solid fa-plus" aria-hidden="true"></i> New Task
-                            </button>
-                        </div>
-                    </div>
-                    <div class="dashboard-grid" id="dashboardGrid">
-                        <!-- Rendered by dashboard.js -->
-                    </div>
-                </div>
-
-                <!-- ──────────────────────────────── TASKS ─── -->
-                <div class="view" id="view-board">
-                    <div class="view-header">
-                        <div>
-                            <p class="view-eyebrow">Project</p>
-                            <h1 class="view-title" id="boardViewTitle">Tasks</h1>
-                            <div class="view-subtitle" id="boardViewSubtitle">Task list</div>
-                        </div>
-                        <div class="view-actions">
-                            <div class="view-toggle" id="boardViewModeToggle">
-                                <button class="view-toggle-btn" data-mode="board" id="boardModeKanban" title="Board view">
-                                    <i class="fa-solid fa-table-columns"></i> Board
-                                </button>
-                                <button class="view-toggle-btn" data-mode="list" id="boardModeList" title="List view">
-                                    <i class="fa-solid fa-list"></i> List
-                                </button>
-                            </div>
-                            <button class="btn btn-secondary btn-sm" id="boardDocBtn" title="Project doc">
-                                <i class="fa-solid fa-file-lines"></i> Doc
-                            </button>
-                            <button class="btn btn-secondary btn-sm" id="boardChatBtn" title="Project chat">
-                                <i class="fa-solid fa-comments"></i> Chat
-                            </button>
-                            <button class="btn btn-secondary btn-sm" id="manageBoardBtn">
-                                <i class="fa-solid fa-sliders"></i> Manage
-                            </button>
-                            <button class="btn btn-primary btn-sm" id="boardAddTaskBtn">
-                                <i class="fa-solid fa-plus"></i> Add Task
-                            </button>
-                        </div>
-                    </div>
-                    <div class="view-toolbar" id="boardViewToolbar">
-                        <div class="view-toolbar-row">
-                        <button class="filter-chip" id="boardFilterDue">
-                            <i class="fa-regular fa-calendar"></i> Due Date
-                        </button>
-                        </div>
-                        <div class="view-toolbar-row board-status-filter" id="boardStatusFilterWrap" hidden>
-                            <span class="toolbar-filter-label">Status</span>
-                            <div class="filter-group" id="boardStatusFilterGroup" role="group" aria-label="Filter by status"></div>
-                        </div>
-                    </div>
-                    <div class="board-container" id="boardContainer">
-                        <!-- Task list rendered by board.js -->
-                    </div>
-                </div>
-
-                <!-- ─────────────────────────────────── CHAT ── -->
-                <div class="view" id="view-chat">
-                    <div class="view-header">
-                        <div>
-                            <p class="view-eyebrow">Project</p>
-                            <h1 class="view-title" id="chatViewTitle">Chat</h1>
-                            <div class="view-subtitle">Project chat</div>
-                        </div>
-                        <div class="view-actions">
-                            <button class="btn btn-secondary btn-sm" id="chatBackToBoardBtn">
-                                <i class="fa-solid fa-table-columns"></i> Back to Tasks
-                            </button>
-                        </div>
-                    </div>
-                    <div class="chat-container" id="chatContainer">
-                        <!-- Rendered by chat.js -->
-                    </div>
-                </div>
-
-                <!-- ──────────────────────────────────── DOC ── -->
-                <div class="view" id="view-doc">
-                    <div class="view-header">
-                        <div>
-                            <p class="view-eyebrow">Project</p>
-                            <h1 class="view-title" id="docViewTitle">Doc</h1>
-                            <div class="view-subtitle">Project doc</div>
-                        </div>
-                        <div class="view-actions">
-                            <button class="btn btn-secondary btn-sm" id="docBackToBoardBtn">
-                                <i class="fa-solid fa-table-columns"></i> Back to Tasks
-                            </button>
-                        </div>
-                    </div>
-                    <div class="doc-container" id="docContainer">
-                        <!-- Rendered by docs.js -->
-                    </div>
-                </div>
-
-                <!-- ──────────────────────────────── REPORTS ─ -->
-                <div class="view" id="view-reports">
-                    <div class="view-header">
-                        <div>
-                            <p class="view-eyebrow">Insights</p>
-                            <h1 class="view-title">Reports</h1>
-                            <div class="view-subtitle">Time tracking &amp; project analytics</div>
-                        </div>
-                        <div class="view-actions">
-                            <input type="date" class="form-control form-control--inline" id="reportStartDate" aria-label="Report start date" />
-                            <span class="text-muted">to</span>
-                            <input type="date" class="form-control form-control--inline" id="reportEndDate" aria-label="Report end date" />
-                            <button class="btn btn-secondary btn-sm" id="applyReportRange">Apply</button>
-                            <button class="btn btn-secondary btn-sm" id="exportReportCsv">
-                                <i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV
-                            </button>
-                        </div>
-                    </div>
-                    <div class="reports-grid" id="reportsGrid">
-                        <!-- Rendered by reports.js -->
-                    </div>
-                </div>
-
-                <!-- ─────────────────────────── AGENT ACTIVITY ─ -->
-                <div class="view" id="view-agents">
-                    <div class="view-header">
-                        <div>
-                            <p class="view-eyebrow">Automation</p>
-                            <h1 class="view-title">Agent Activity</h1>
-                            <div class="view-subtitle">What every agent is working on, right now</div>
-                        </div>
-                    </div>
-                    <div class="agents-dashboard" id="agentsDashboardContent">
-                        <!-- Rendered by agents.js -->
-                    </div>
-                </div>
-
-                <!-- ──────────────────────────────── MY TASKS ─ -->
-                <div class="view" id="view-mytasks">
-                    <div class="view-header">
-                        <div>
-                            <p class="view-eyebrow">Workspace</p>
-                            <h1 class="view-title">My Tasks</h1>
-                        </div>
-                        <div class="view-actions view-actions--wrap">
-                            <div class="filter-group" role="group" aria-label="Filter tasks">
-                                <button class="filter-chip active" data-myfilter="all" aria-pressed="true">All</button>
-                                <button class="filter-chip" data-myfilter="active" aria-pressed="false">Active</button>
-                                <button class="filter-chip" data-myfilter="done" aria-pressed="false">Done</button>
-                            </div>
-                            <div class="filter-group" role="group" aria-label="Group tasks">
-                                <button class="filter-chip active" data-mygroup="dueDate" aria-pressed="true">By due date</button>
-                                <button class="filter-chip" data-mygroup="project" aria-pressed="false">By project</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="tasks-list-container" id="myTasksList">
-                        <!-- Rendered by tasks.js -->
-                    </div>
                 </div>
 
                 <!-- ─────────────────────────────── SETTINGS ─ -->
@@ -390,7 +162,7 @@
                             <div class="settings-account-card">
                                 <div class="user-avatar user-avatar--lg" id="settingsAvatar" aria-hidden="true">A</div>
                                 <div>
-                                    <div class="settings-account-name" id="settingsUsername">Vaibhav</div>
+                                    <div class="settings-account-name" id="settingsUsername">User</div>
                                     <div class="text-muted text-sm">Workspace owner</div>
                                 </div>
                                 <button class="btn btn-danger btn-sm ml-auto" id="settingsLogoutBtn">
@@ -398,272 +170,14 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="settings-section">
-                            <h2 class="settings-section-title">Agents</h2>
-                            <div class="agent-list" id="settingsAgentsList">
-                                <!-- populated by agents.js -->
-                            </div>
-                            <div class="settings-btn-row">
-                                <button class="btn btn-secondary btn-sm" id="addAgentBtn">
-                                    <i class="fa-solid fa-robot" aria-hidden="true"></i> New Agent
-                                </button>
-                            </div>
-                            <p class="settings-hint">
-                                Agents are profiles you can assign tasks to.
-                                The board does not update live — use Refresh from Cloud below to load the latest changes.
-                            </p>
-                        </div>
-                        <div class="settings-section">
-                            <h2 class="settings-section-title">Data</h2>
-                            <div class="settings-btn-row">
-                                <button class="btn btn-secondary btn-sm" id="refreshCloudBtn">
-                                    <i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i> Refresh from Cloud
-                                </button>
-                                <button class="btn btn-secondary btn-sm" id="exportDataBtn">
-                                    <i class="fa-solid fa-download" aria-hidden="true"></i> Export Data
-                                </button>
-                                <button class="btn btn-secondary btn-sm" id="importDataBtn">
-                                    <i class="fa-solid fa-upload" aria-hidden="true"></i> Import Data
-                                </button>
-                                <input type="file" id="importDataInput" accept="application/json,.json" class="sr-only" />
-                                <button class="btn btn-danger btn-sm" id="clearDoneTasksBtn">
-                                    <i class="fa-solid fa-broom" aria-hidden="true"></i> Clear Done Tasks
-                                </button>
-                                <button class="btn btn-danger btn-sm" id="clearDataBtn">
-                                    <i class="fa-solid fa-trash" aria-hidden="true"></i> Clear All Data
-                                </button>
-                            </div>
-                            <p class="settings-hint">
-                                Import replaces everything currently in this workspace. Export first if you want a backup.
-                                Clear Done Tasks removes every task in a "Done" column, across all projects.
-                            </p>
                     </div>
                 </div>
-            </div>
-
             </main><!-- /content-area -->
-
-            <!-- Task Detail Panels (up to 2 side-by-side) -->
-            <div id="task-detail-panels"></div>
 
         </div><!-- /main-area -->
     </div><!-- /app -->
 
     <!-- ═══════════════════════════════════════ MODALS ════ -->
-
-    <!-- New Task Modal -->
-    <div class="modal-scrim" id="taskModalScrim">
-        <div class="modal" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
-            <div class="modal-header">
-                <h2 class="modal-title" id="taskModalTitle">New Task</h2>
-                <button class="modal-close" id="taskModalClose" aria-label="Close dialog"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label class="form-label">Title <span class="form-required" aria-hidden="true">*</span></label>
-                    <div class="title-input-wrap">
-                        <input class="form-control" type="text" id="taskModalTitleInput" placeholder="What needs to be done?" maxlength="200" />
-                        <button type="button" class="desc-tool-btn desc-tool-speech title-speech-btn" id="taskModalTitleSpeech" title="Speech to text" aria-label="Speech to text" aria-pressed="false">
-                            <i class="fa-solid fa-microphone"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Description</label>
-                    <div class="description-toolbar description-toolbar--modal" id="taskModalDescToolbar">
-                        <button type="button" class="desc-tool-btn desc-tool-speech" id="taskModalDescSpeech" title="Speech to text" aria-label="Speech to text" aria-pressed="false">
-                            <i class="fa-solid fa-microphone"></i>
-                        </button>
-                    </div>
-                    <textarea class="form-control" id="taskModalDesc" placeholder="Add more details…" rows="3"></textarea>
-                </div>
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label class="form-label">Project</label>
-                        <select class="form-control" id="taskModalProject">
-                            <option value="">No project</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Status / Column</label>
-                        <select class="form-control" id="taskModalColumn">
-                            <option value="">Select…</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="taskModalPriority">Priority</label>
-                        <select class="form-control" id="taskModalPriority">
-                            <option value="critical">Critical</option>
-                            <option value="high">High</option>
-                            <option value="medium" selected>Medium</option>
-                            <option value="low">Low</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="taskModalAssignee">Assignee</label>
-                        <select class="form-control" id="taskModalAssignee"></select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Labels</label>
-                    <div class="labels-wrap" id="taskModalLabels">
-                        <!-- populated by ui.js -->
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-ghost" id="taskModalCancel">Cancel</button>
-                <button class="btn btn-primary" id="taskModalSave">Create Task</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Create/Edit Project Modal -->
-    <div class="modal-scrim" id="projectModalScrim">
-        <div class="modal" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
-            <div class="modal-header">
-                <h2 class="modal-title" id="projectModalTitle">New Project</h2>
-                <button class="modal-close" id="projectModalClose" aria-label="Close dialog"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-            </div>
-            <div class="modal-body">
-                <input type="hidden" id="projectModalId" />
-                <div class="form-group">
-                    <label class="form-label">Project Name <span class="form-required" aria-hidden="true">*</span></label>
-                    <input class="form-control" type="text" id="projectModalName" placeholder="e.g. Website Redesign" maxlength="60" />
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Description</label>
-                    <textarea class="form-control" id="projectModalDesc" placeholder="What is this project about?" rows="2"></textarea>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="projectModalRepo">Repository</label>
-                    <input class="form-control" type="text" id="projectModalRepo" placeholder="e.g. TimeTracker or /Users/you/code/TimeTracker" maxlength="200" />
-                    <p class="settings-hint">The repo an agent should work in for this project's tasks — a name or a local path.</p>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="projectModalDefaultAssignee">Default Assignee</label>
-                    <select class="form-control" id="projectModalDefaultAssignee"></select>
-                    <p class="settings-hint">Pre-selected when a new task is created in this project.</p>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Color</label>
-                    <div class="color-swatch-row" id="projectModalColors">
-                        <!-- populated by projects.js -->
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Workflow Columns</label>
-                    <div class="column-editor-list" id="projectModalColumns">
-                        <!-- populated by projects.js -->
-                    </div>
-                    <button class="btn btn-ghost btn-sm mt-2" id="addColumnBtn">
-                        <i class="fa-solid fa-plus"></i> Add Column
-                    </button>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-ghost" id="projectModalCancel">Cancel</button>
-                <button class="btn btn-primary" id="projectModalSave">Create Project</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Create/Edit Agent Modal -->
-    <div class="modal-scrim" id="agentModalScrim">
-        <div class="modal" id="agentModal" role="dialog" aria-modal="true" aria-labelledby="agentModalTitle">
-            <div class="modal-header">
-                <h2 class="modal-title" id="agentModalTitle">New Agent</h2>
-                <button class="modal-close" id="agentModalClose" aria-label="Close dialog"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-            </div>
-            <div class="modal-body">
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label class="form-label" for="agentModalName">Agent Name <span class="form-required" aria-hidden="true">*</span></label>
-                        <input class="form-control" type="text" id="agentModalName" placeholder="e.g. Bug Triager" maxlength="40" />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="agentModalEmoji">Emoji</label>
-                        <input class="form-control" type="text" id="agentModalEmoji" placeholder="e.g. &#128030;" maxlength="4" />
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Profile Image</label>
-                    <div class="agent-avatar-upload">
-                        <div class="agent-avatar-preview" id="agentModalAvatarPreview" aria-hidden="true"></div>
-                        <div class="agent-avatar-upload-actions">
-                            <input type="file" id="agentModalAvatarInput" accept="image/*" hidden />
-                            <button type="button" class="btn btn-ghost btn-sm" id="agentModalAvatarPick">
-                                <i class="fa-solid fa-image" aria-hidden="true"></i> Choose Image
-                            </button>
-                            <button type="button" class="btn btn-ghost btn-sm" id="agentModalAvatarRemove" hidden>
-                                <i class="fa-solid fa-trash" aria-hidden="true"></i> Remove
-                            </button>
-                        </div>
-                    </div>
-                    <p class="settings-hint">Optional. Falls back to the emoji and color badge when not set.</p>
-                </div>
-                <p class="settings-hint" id="agentModalSlugHint">Claude refers to agents by a short handle derived from the name.</p>
-                <div class="form-group">
-                    <label class="form-label" for="agentModalRole">Role</label>
-                    <input class="form-control" type="text" id="agentModalRole" placeholder="e.g. Reproduces and triages incoming bug reports" maxlength="200" />
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="agentModalPrompt">System Prompt</label>
-                    <textarea class="form-control" id="agentModalPrompt" rows="6" maxlength="8000"
-                              placeholder="Instructions Claude adopts when working this agent's tasks."></textarea>
-                    <p class="settings-hint">Stored in the shared cloud database &mdash; keep secrets out of it.</p>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Color</label>
-                    <div class="color-swatch-row" id="agentModalColors">
-                        <!-- populated by agents.js -->
-                    </div>
-                </div>
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label class="form-label" for="agentModalModel">Preferred Model</label>
-                        <select class="form-control" id="agentModalModel"></select>
-                    </div>
-                    <div class="form-group">
-                        <span class="form-label">Availability</span>
-                        <label class="agent-toggle">
-                            <input type="checkbox" id="agentModalEnabled" checked />
-                            <span>Available for assignment</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-ghost" id="agentModalCancel">Cancel</button>
-                <button class="btn btn-primary" id="agentModalSave">Create Agent</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Avatar Crop Dialog -->
-    <div class="modal-scrim" id="avatarCropModalScrim">
-        <div class="modal avatar-crop-modal" role="dialog" aria-modal="true" aria-labelledby="avatarCropTitle">
-            <div class="modal-header">
-                <h2 class="modal-title" id="avatarCropTitle">Crop Image</h2>
-                <button class="modal-close" id="avatarCropClose" aria-label="Close dialog"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-            </div>
-            <div class="modal-body">
-                <div class="avatar-crop-stage" id="avatarCropStage">
-                    <img id="avatarCropImage" alt="" draggable="false" />
-                </div>
-                <div class="avatar-crop-zoom">
-                    <i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i>
-                    <input type="range" id="avatarCropZoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom" />
-                    <i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
-                </div>
-                <p class="settings-hint">Drag to reposition, use the slider to zoom.</p>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-ghost" id="avatarCropCancel">Cancel</button>
-                <button class="btn btn-primary" id="avatarCropApply">Use This Photo</button>
-            </div>
-        </div>
-    </div>
 
     <!-- CRM Dialog (filled by crm.js) -->
     <div class="modal-scrim" id="crmModalScrim">
@@ -702,7 +216,7 @@
         <div class="command-palette" role="dialog" aria-modal="true" aria-label="Command palette">
             <div class="command-palette-input-wrap">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" class="command-palette-input" id="cmdPaletteInput" placeholder="Search tasks, projects, or type a command…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmdPaletteResults" aria-autocomplete="list" />
+                <input type="text" class="command-palette-input" id="cmdPaletteInput" placeholder="Search or jump to…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmdPaletteResults" aria-autocomplete="list" />
             </div>
             <div class="command-palette-results" id="cmdPaletteResults" role="listbox" aria-label="Results">
                 <!-- Populated dynamically -->
@@ -715,17 +229,7 @@
 
     <!-- ══════════════════════════════ SCRIPTS ════════════ -->
     <script src="firebase-rest-integration.js"></script>
-    <script src="js/state.js"></script>
     <script src="js/router.js"></script>
-    <script src="js/projects.js"></script>
-    <script src="js/agents.js"></script>
-    <script src="js/chat.js"></script>
-    <script src="js/docs.js"></script>
-    <script src="js/speech-to-text.js"></script>
-    <script src="js/tasks.js"></script>
-    <script src="js/board.js"></script>
-    <script src="js/reports.js"></script>
-    <script src="js/dashboard.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/crm-data.js"></script>
     <script src="js/crm.js"></script>
@@ -733,13 +237,6 @@
     <script>
         // ── Bootstrap ──────────────────────────────────────
         document.addEventListener('DOMContentLoaded', () => {
-            // Patch firebase REST integration showToast to use our UI
-            if (window.firebaseRESTIntegration) {
-                window.firebaseRESTIntegration.showToast = (msg, type) => {
-                    window.UI && window.UI.toast(msg, type);
-                };
-            }
-
             // Init app
             window.App && window.App.init();
         });

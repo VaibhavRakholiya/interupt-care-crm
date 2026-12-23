@@ -13,7 +13,7 @@
     <meta name="theme-color" content="#0a0f1d">
     <script>
         (function() {
-            const theme = localStorage.getItem('flowboard-theme') || 'light';
+            const theme = localStorage.getItem('interrupt-care-theme') || 'light';
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
@@ -24,35 +24,35 @@
         <section class="login-branding" aria-label="About Interrupt Care">
             <div class="login-brand">
                 <div class="login-brand-logo" aria-hidden="true">
-                    <i class="fa-solid fa-diagram-project"></i>
+                    <i class="fa-solid fa-bolt"></i>
                 </div>
                 <p class="login-brand-name">Interrupt Care</p>
             </div>
 
             <div>
-                <p class="login-eyebrow">Work · Time · Agents</p>
-                <p class="login-brand-tagline">Plan the work. Ship the thing.</p>
+                <p class="login-eyebrow">Sales · Service · AMC</p>
+                <p class="login-brand-tagline">Every customer, invoice and service call.</p>
 
                 <ul class="login-features">
                     <li class="login-feature-item">
-                        <span class="login-feature-icon" aria-hidden="true"><i class="fa-solid fa-list-check"></i></span>
+                        <span class="login-feature-icon" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span>
                         <div>
-                            <p class="login-feature-title">Custom workflows</p>
-                            <p class="login-feature-desc">Task lists and boards with your own columns.</p>
+                            <p class="login-feature-title">Leads and customers</p>
+                            <p class="login-feature-desc">Follow every lead from first call to won.</p>
                         </div>
                     </li>
                     <li class="login-feature-item">
-                        <span class="login-feature-icon" aria-hidden="true"><i class="fa-solid fa-robot"></i></span>
+                        <span class="login-feature-icon" aria-hidden="true"><i class="fa-solid fa-file-invoice"></i></span>
                         <div>
-                            <p class="login-feature-title">Agent workflows</p>
-                            <p class="login-feature-desc">Queue tasks for agents and follow their progress.</p>
+                            <p class="login-feature-title">Quotations &amp; GST invoices</p>
+                            <p class="login-feature-desc">Bill customers and keep stock and payments up to date.</p>
                         </div>
                     </li>
                     <li class="login-feature-item">
-                        <span class="login-feature-icon" aria-hidden="true"><i class="fa-solid fa-clock"></i></span>
+                        <span class="login-feature-icon" aria-hidden="true"><i class="fa-solid fa-screwdriver-wrench"></i></span>
                         <div>
-                            <p class="login-feature-title">Time tracking &amp; reports</p>
-                            <p class="login-feature-desc">Track hours on any task and see where they go.</p>
+                            <p class="login-feature-title">Service tickets &amp; AMC</p>
+                            <p class="login-feature-desc">Assign jobs and see which contracts are due.</p>
                         </div>
                     </li>
                 </ul>
@@ -60,7 +60,7 @@
 
             <p class="login-brand-foot">
                 <i class="fa-solid fa-bolt" aria-hidden="true"></i>
-                Tasks, time and agents in one workspace.
+                Sales, service and stock in one workspace.
             </p>
         </section>
 
@@ -140,7 +140,7 @@
 
         function applyTheme(theme) {
             document.documentElement.setAttribute('data-theme', theme);
-            localStorage.setItem('flowboard-theme', theme);
+            localStorage.setItem('interrupt-care-theme', theme);
             themeIcon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
         }
 

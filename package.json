@@ -1,8 +1,7 @@
 {
-  "name": "timetracker",
+  "name": "interrupt-care-crm",
   "version": "1.0.0",
-  "description": "A task management and time tracking application built with pure HTML, CSS, and JavaScript. No frameworks or build tools required!",
-  "main": "app.js",
+  "description": "Interrupt Care: a CRM built with pure HTML, CSS and JavaScript. No frameworks or build tools required.",
   "scripts": {
     "test": "node --test tests/"
   },

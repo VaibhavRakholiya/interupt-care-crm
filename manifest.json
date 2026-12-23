@@ -1,7 +1,7 @@
 {
   "name": "Interrupt Care",
   "short_name": "Interrupt Care",
-  "description": "Modern workflow management — Kanban boards, sprints, timeline and time tracking.",
+  "description": "CRM for leads, customers, quotations, GST invoices, stock and service tickets.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

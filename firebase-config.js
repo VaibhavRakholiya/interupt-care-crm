@@ -1,8 +1,7 @@
 // Firebase Configuration
 //
 // Used two ways in this app:
-//  - databaseURL alone drives firebase-rest-integration.js's plain REST calls
-//    (projects/tasks/agents/chats) — no SDK, no auth, same as before.
+//  - databaseURL drives firebase-rest-integration.js's REST calls.
 //  - The full config below additionally initializes the Firebase Auth SDK
 //    (loaded via firebase-app-compat.js / firebase-auth-compat.js) so
 //    login.html can do real Firebase Authentication instead of checking a

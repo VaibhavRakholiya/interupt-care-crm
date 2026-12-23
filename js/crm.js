@@ -723,8 +723,9 @@ const Crm = (() => {
 
     function paint() {
         const [route = '', ...args] = routeParts();
-        if (!PAGES[route || 'crm'] || !D.db()) return;
+        if (!D.db()) return;
         updateNav();
+        if (!PAGES[route || 'crm']) return;
         const perm = NAV.find((n) => n.route === (route || 'crm'))?.perm || 'docs:read';
         let html;
         if (D.me().role === 'pending') html = pendingPage();
@@ -747,7 +748,7 @@ const Crm = (() => {
         _formHash = null;
         _draft = null;
         if (D.db()) paint();
-        else view().innerHTML = `<div class="crm-page crm-page--loading">${UI.skeleton('rows', 6)}</div>`;
+        else view().innerHTML = `<div class="crm-page crm-page--loading">${UI.skeleton(6)}</div>`;
         if (_formHash) return;
         try {
             await D.load();

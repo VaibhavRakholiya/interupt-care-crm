@@ -1,21 +1,13 @@
-const CACHE_NAME = 'flowboard-cache-v8';
+const CACHE_NAME = 'interrupt-care-cache-v1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './login.html',
   './styles.css',
+  './firebase-config.js',
   './firebase-rest-integration.js',
   './manifest.json',
-  './js/state.js',
   './js/router.js',
-  './js/projects.js',
-  './js/agents.js',
-  './js/chat.js',
-  './js/dashboard.js',
-  './js/tasks.js',
-  './js/board.js',
-  './js/speech-to-text.js',
-  './js/reports.js',
   './js/ui.js',
   './js/crm-data.js',
   './js/crm.js',
@@ -46,22 +38,6 @@ self.addEventListener('activate', event => {
         })
       );
     }).then(() => self.clients.claim())
-  );
-});
-
-// Notification click — focus an already-open tab if there is one, otherwise
-// open a new one. Without this, a notification shown via showNotification
-// (TASK-648) just sits there when tapped on mobile, since there's no default
-// "open the app" behavior for Service Worker notifications the way there is
-// for the page-context Notification constructor on desktop.
-self.addEventListener('notificationclick', event => {
-  event.notification.close();
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientsArr => {
-      const existing = clientsArr.find(c => 'focus' in c);
-      if (existing) return existing.focus();
-      return self.clients.openWindow('./');
-    })
   );
 });
 

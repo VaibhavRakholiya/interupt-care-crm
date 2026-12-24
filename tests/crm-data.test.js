@@ -182,6 +182,21 @@ test('lead converts to one customer', async () => {
     assert.equal(C.db().customers.length, 1);
 });
 
+test('a customer keeps many contact persons', async () => {
+    const c = await customer();
+    const contacts = () => C.find('customers', c.id).contacts;
+    assert.deepEqual(contacts(), []);
+    await C.saveCustomerEntry(c.id, 'contacts', null, { name: 'Ravi', phone: '1' });
+    await C.saveCustomerEntry(c.id, 'contacts', null, { name: 'Meera', phone: '2' });
+    const [ravi] = contacts();
+    await C.saveCustomerEntry(c.id, 'contacts', ravi.id, { phone: '3' });
+    await C.save('customers', c.id, { name: 'Asha K' });
+    assert.deepEqual(contacts().map((p) => [p.name, p.phone]).sort(), [['Meera', '2'], ['Ravi', '3']]);
+    await C.removeCustomerEntry(c.id, 'contacts', ravi.id);
+    assert.deepEqual(contacts().map((p) => p.name), ['Meera']);
+    await assert.rejects(C.saveCustomerEntry(c.id, 'contacts', ravi.id, { phone: '4' }), /no longer exists/);
+});
+
 test('ticket work is logged', async () => {
     const c = await customer();
     const t = await C.saveTicket(null, { customer_id: c.id, issue: 'Beeping', type: 'repair', priority: 'high', assigned_to: '' });

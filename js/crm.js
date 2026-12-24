@@ -44,7 +44,7 @@ const Crm = (() => {
         green: ['resolved', 'paid', 'active', 'won', 'accepted', 'technician'],
     };
 
-    const filters = { product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', customerTab: 'documents' };
+    const filters = { product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', customerTab: 'contacts' };
     const search  = { customers: '', products: '' };
     let _draft = null;       // quotation / invoice being edited: { hash, ... }
     let _formHash = null;    // route whose unsaved form is on screen and must not be repainted
@@ -299,7 +299,14 @@ const Crm = (() => {
         if (!c) return page(header('Customer', 'Customer not found', '', back), '');
         const own = (name) => D.db()[name].filter((r) => r.customer_id === id);
         const docs = own('documents'), tickets = own('tickets'), contracts = own('contracts');
+        const write = can('customers:write');
         const tabs = [
+            ['contacts', `Contact persons (${c.contacts.length})`, (write ? `<div class="crm-actions">${button('contact-new', 'Add contact person', { ico: 'fa-plus' })}</div>` : '') +
+                table(['Name', 'Contact number', 'Mail ID', 'Marketing mail', 'For visit', 'For bill', 'For offer', 'Chargeable call', ''], c.contacts.map((p) => `<tr>
+                    <td><strong>${esc(p.name)}</strong><small>${esc([p.position, p.department].filter(Boolean).join(' · '))}</small></td>
+                    <td class="crm-mono">${esc(p.phone || '—')}</td><td>${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '—'}</td>
+                    ${['marketing_mail', 'for_visit', 'for_bill', 'for_offer', 'chargeable_call'].map((key) => `<td>${esc(p[key] || '—')}</td>`).join('')}
+                    <td><div class="crm-actions">${contactLinks(p.phone)}${write ? iconButton('contact-edit', p.id, 'fa-pen', 'Edit contact person') + iconButton('contact-delete', p.id, 'fa-trash', 'Delete contact person') : ''}</div></td></tr>`), 'No contact persons yet')],
             can('docs:read') && ['documents', `Quotes & invoices (${docs.length})`, table(['Type', 'Number', 'Date', 'Total', 'Status'], docs.map((d) => `<tr>
                 <td>${label(d.doc_type)}</td><td><a class="crm-mono" href="#documents/${esc(d.id)}/print">${esc(d.number)}</a></td><td>${fmtDate(d.date)}</td>
                 <td class="crm-mono">${inr(d.total)}</td><td>${pill(d.status)}</td></tr>`), 'No documents yet')],
@@ -315,7 +322,7 @@ const Crm = (() => {
             back + contactLinks(c.phone, { labels: true }) +
             (can('docs:write') ? link(`quotations/new?customer=${c.id}`, 'Quote', { ico: 'fa-file-signature', cls: 'btn btn-primary btn-sm' }) : '') +
             (can('tickets:manage') ? link(`tickets/new?customer=${c.id}`, 'Service call', { ico: 'fa-screwdriver-wrench' }) : '') +
-            (can('customers:write') ? button('customer-edit', 'Edit', { id, ico: 'fa-pen' }) : '') +
+            (write ? button('customer-edit', 'Edit', { id, ico: 'fa-pen' }) : '') +
             (can('customers:delete') ? iconButton('customer-delete', id, 'fa-trash', 'Delete customer') : '')), `
             <div class="dash-card"><h2 class="dash-card-label">Client details</h2>
                 ${detailsHtml([
@@ -327,7 +334,31 @@ const Crm = (() => {
             ${can('docs:read') ? `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-label">Lifetime billing</span><span class="dash-stat-value">${inr(billed)}</span></div>
                 <div class="dash-stat"><span class="dash-stat-label">Service tickets</span><span class="dash-stat-value">${tickets.length}</span></div></div>` : ''}
             <div class="crm-chips">${tabs.map(([key, text]) => `<button type="button" class="filter-chip ${key === tab[0] ? 'active' : ''}" aria-pressed="${key === tab[0]}" data-act="filter" data-id="customerTab:${key}">${esc(text)}</button>`).join('')}</div>
-            ${tab ? tab[2] : ''}`);
+            ${tab[2]}`);
+    }
+
+    const CONTACT_FIELDS = [
+        ['name', 'Contact person name', 'text', { required: true, wide: true }], ['department', 'Department'], ['position', 'Position'],
+        ['phone', 'Contact number', 'tel'], ['email', 'Mail ID', 'email'], ['marketing_mail', 'Marketing mail sent', YES_NO],
+        ['for_visit', 'For visit', YES_NO], ['for_bill', 'For bill', YES_NO], ['for_offer', 'For offer', YES_NO], ['chargeable_call', 'Chargeable call', YES_NO],
+    ];
+
+    /** The customer whose page is open. */
+    const openCustomer = () => D.find('customers', routeParts()[1]);
+
+    function contactDialog(contactId) {
+        const customer = openCustomer();
+        openDialog({
+            title: contactId ? 'Edit contact person' : 'New contact person', saveLabel: 'Save contact',
+            fields: CONTACT_FIELDS,
+            values: customer.contacts.find((p) => p.id === contactId) || {},
+            onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'contacts', contactId, f); UI.toast(contactId ? 'Contact person updated' : 'Contact person added', 'success'); },
+        });
+    }
+
+    function deleteCustomerEntry(list, id, message) {
+        const customer = openCustomer();
+        confirmDelete(message, () => D.removeCustomerEntry(customer.id, list, id));
     }
 
     function customerDialog(customer, onSaved = () => {}) {
@@ -696,6 +727,9 @@ const Crm = (() => {
         'customer-new':  () => customerDialog(null),
         'customer-edit': (id) => customerDialog(D.find('customers', id)),
         'customer-delete': (id) => confirmDelete('Delete this customer?', async () => { await D.removeCustomer(id); location.hash = '#customers'; }),
+        'contact-new':    () => contactDialog(),
+        'contact-edit':   (id) => contactDialog(id),
+        'contact-delete': (id) => deleteCustomerEntry('contacts', id, 'Delete this contact person?'),
         'product-new':  () => productDialog(null),
         'product-edit': (id) => productDialog(D.find('products', id)),
         'product-delete': (id) => confirmDelete(`Delete ${D.find('products', id).name}?`, () => D.remove('products', id)),

@@ -42,6 +42,9 @@ const CrmData = (() => {
     };
     const COLLECTIONS = ['leads', 'customers', 'products', 'documents', 'tickets', 'contracts', 'users'];
 
+    // Lists kept inside a customer record, one node per entry.
+    const CUSTOMER_LISTS = ['contacts'];
+
     // ── Formatting and rules (pure) ───────────────────────
     const label  = (v) => LABELS[v] ?? v;
     const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -218,6 +221,11 @@ const CrmData = (() => {
         db.tickets.forEach((t) => {
             t.log = Object.values(t.log || {}).sort((a, b) => b.at.localeCompare(a.at));
         });
+        db.customers.forEach((c) => {
+            CUSTOMER_LISTS.forEach((list) => {
+                c[list] = Object.values(c[list] || {}).filter((r) => r.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
+            });
+        });
         _db = db;
         _me = db.users.find((u) => u.id === user.uid);
     }
@@ -271,6 +279,18 @@ const CrmData = (() => {
         _db.leads.filter((l) => l.customer_id === id).forEach((l) => { updates[`leads/${l.id}/customer_id`] = null; });
         await commit(updates);
     }
+
+    /** Add or edit one entry of a customer's list. */
+    async function saveCustomerEntry(customerId, list, id, fields) {
+        await load();
+        const customer = mustFind('customers', customerId);
+        if (id && !customer[list].some((r) => r.id === id)) throw new Error('This record no longer exists.');
+        const entryId = id || newId(list[0]);
+        const path = `customers/${customerId}/${list}/${entryId}`;
+        await commit(id ? fieldUpdates(path, fields) : { [path]: { ...fields, id: entryId, created_at: new Date().toISOString() } });
+    }
+
+    const removeCustomerEntry = (customerId, list, id) => commit({ [`customers/${customerId}/${list}/${id}`]: null });
 
     async function convertLead(id) {
         await load();
@@ -470,7 +490,7 @@ const CrmData = (() => {
         label, inr, isoDate, computeTotals, amountInWords, financialYear, paymentStatus, describeContract, isLowStock, isActiveTicket,
         can: (perm) => can(_me, perm),
         db: () => _db, me: () => _me, find, load,
-        save, remove, removeCustomer, convertLead, adjustStock,
+        save, remove, removeCustomer, saveCustomerEntry, removeCustomerEntry, convertLead, adjustStock,
         saveDocument, convertQuotation, recordPayment, removeDocument,
         saveTicket, updateWork, setRole, saveSettings, dashboard,
     };

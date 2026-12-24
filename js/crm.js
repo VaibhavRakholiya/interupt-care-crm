@@ -265,17 +265,31 @@ const Crm = (() => {
     }
 
     // ── Customers ─────────────────────────────────────────
+    const YES_NO = [['', 'Not set'], ['Yes', 'Yes'], ['No', 'No']];
+    const CUSTOMER_FIELDS = [
+        ['name', 'Client name', 'text', { required: true, wide: true }], ['phone', 'Phone'], ['email', 'Email', 'email'], ['company', 'Company'], ['gstin', 'GSTIN'],
+        ['address', 'Address', 'textarea', { wide: true }], ['city', 'City'], ['state', 'State'],
+        ['client_type', 'Type of client'], ['service_taken', 'Service taken by client'], ['per_day_charges', 'Per day charges (₹)', 'number'],
+        ['marketing_mail_type', 'Type of marketing mail sent'], ['payment_process', 'Payment process'], ['hard_copy_courier', 'Hard copy courier', YES_NO],
+        ['bill_remarks', 'Bill related remarks', 'textarea', { wide: true }], ['visit_remarks', 'Visit related remarks', 'textarea', { wide: true }],
+        ['notes', 'Notes', 'textarea', { wide: true }],
+    ];
+
+    /** Read-only list of label and value; empty values show a dash. */
+    const detailsHtml = (rows) => `<dl class="crm-details">${rows.map(([text, value]) =>
+        `<div><dt>${esc(text)}</dt><dd class="crm-pre">${esc(value || '—')}</dd></div>`).join('')}</dl>`;
+
     const matches = (record, keys, q) => keys.map((k) => record[k]).join(' ').toLowerCase().includes(q.trim().toLowerCase());
 
     function customersPage(id) {
         if (id) return customerPage(id);
-        const rows = D.db().customers.filter((c) => matches(c, ['name', 'phone', 'company', 'city', 'email'], search.customers));
+        const rows = D.db().customers.filter((c) => matches(c, ['name', 'phone', 'company', 'city', 'email', 'client_type'], search.customers));
         return page(header('Directory', 'Customers', "Everyone you've sold to or serviced.",
             can('customers:write') ? button('customer-new', 'New customer', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
             searchBox('customers', 'Search name, phone, city…') +
-            table(['Customer', 'Phone', 'City', 'GSTIN', 'Contact'], rows.map((c) => `<tr>
+            table(['Customer', 'Type', 'Phone', 'City', 'GSTIN', 'Contact'], rows.map((c) => `<tr>
                 <td><a href="#customers/${esc(c.id)}"><strong>${esc(c.name)}</strong></a>${c.company && c.company !== c.name ? `<small>${esc(c.company)}</small>` : ''}</td>
-                <td class="crm-mono">${esc(c.phone || '—')}</td><td>${esc(c.city || '—')}</td><td class="crm-mono">${esc(c.gstin || '—')}</td>
+                <td>${esc(c.client_type || '—')}</td><td class="crm-mono">${esc(c.phone || '—')}</td><td>${esc(c.city || '—')}</td><td class="crm-mono">${esc(c.gstin || '—')}</td>
                 <td><div class="crm-actions">${contactLinks(c.phone)}</div></td></tr>`), 'No customers found'));
     }
 
@@ -297,13 +311,19 @@ const Crm = (() => {
         const tab = tabs.find(([key]) => key === filters.customerTab) || tabs[0];
         const billed = docs.filter((d) => d.doc_type === 'invoice').reduce((a, d) => a + d.total, 0);
 
-        return page(header('Customer', c.name, [c.phone, c.email, [c.address, c.city, c.state].filter(Boolean).join(', '), c.gstin && `GSTIN ${c.gstin}`].filter(Boolean).join(' · '),
+        return page(header('Customer', c.name, [c.phone, c.email, c.gstin && `GSTIN ${c.gstin}`].filter(Boolean).join(' · '),
             back + contactLinks(c.phone, { labels: true }) +
             (can('docs:write') ? link(`quotations/new?customer=${c.id}`, 'Quote', { ico: 'fa-file-signature', cls: 'btn btn-primary btn-sm' }) : '') +
             (can('tickets:manage') ? link(`tickets/new?customer=${c.id}`, 'Service call', { ico: 'fa-screwdriver-wrench' }) : '') +
             (can('customers:write') ? button('customer-edit', 'Edit', { id, ico: 'fa-pen' }) : '') +
             (can('customers:delete') ? iconButton('customer-delete', id, 'fa-trash', 'Delete customer') : '')), `
-            ${c.notes ? `<p>${esc(c.notes)}</p>` : ''}
+            <div class="dash-card"><h2 class="dash-card-label">Client details</h2>
+                ${detailsHtml([
+                    ['Address', c.address], ['City', c.city], ['State', c.state], ['Type of client', c.client_type], ['Service taken by client', c.service_taken],
+                    ['Per day charges', c.per_day_charges ? inr(c.per_day_charges, 2) : ''], ['Type of marketing mail sent', c.marketing_mail_type],
+                    ['Payment process', c.payment_process], ['Hard copy courier', c.hard_copy_courier],
+                    ['Bill related remarks', c.bill_remarks], ['Visit related remarks', c.visit_remarks], ['Notes', c.notes],
+                ])}</div>
             ${can('docs:read') ? `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-label">Lifetime billing</span><span class="dash-stat-value">${inr(billed)}</span></div>
                 <div class="dash-stat"><span class="dash-stat-label">Service tickets</span><span class="dash-stat-value">${tickets.length}</span></div></div>` : ''}
             <div class="crm-chips">${tabs.map(([key, text]) => `<button type="button" class="filter-chip ${key === tab[0] ? 'active' : ''}" aria-pressed="${key === tab[0]}" data-act="filter" data-id="customerTab:${key}">${esc(text)}</button>`).join('')}</div>
@@ -313,10 +333,7 @@ const Crm = (() => {
     function customerDialog(customer, onSaved = () => {}) {
         openDialog({
             title: customer ? 'Edit customer' : 'New customer', saveLabel: 'Save customer',
-            fields: [
-                ['name', 'Name', 'text', { required: true, wide: true }], ['phone', 'Phone'], ['email', 'Email', 'email'], ['company', 'Company'], ['gstin', 'GSTIN'],
-                ['city', 'City'], ['state', 'State'], ['address', 'Address', 'textarea', { wide: true }], ['notes', 'Notes', 'textarea', { wide: true }],
-            ],
+            fields: CUSTOMER_FIELDS,
             values: customer || { state: D.db().settings.state },
             onSave: async (f) => { onSaved(await D.save('customers', customer?.id, f)); UI.toast(customer ? 'Customer updated' : 'Customer added', 'success'); },
         });

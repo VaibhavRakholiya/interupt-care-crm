@@ -123,7 +123,8 @@ const Crm = (() => {
     function fieldHtml([key, text, type = 'text', extra = {}], values) {
         const id = `crm-f-${key}`, value = values[key] ?? '';
         const attrs = `id="${id}" name="${key}" ${extra.required ? 'required' : ''} ${extra.placeholder ? `placeholder="${esc(extra.placeholder)}"` : ''} ${extra.pattern ? `pattern="${esc(extra.pattern)}"` : ''}`;
-        const control = Array.isArray(type) ? selectHtml(attrs, type, value)
+        // A saved value that is not in the list stays selectable, so saving the form never replaces it.
+        const control = Array.isArray(type) ? selectHtml(attrs, !value || type.some(([v]) => v === value) ? type : [...type, [value, value]], value)
             : type === 'textarea' ? `<textarea class="form-control" rows="2" ${attrs}>${esc(value)}</textarea>`
             : `<input class="form-control" type="${type}" ${type === 'number' ? `min="${extra.min ?? 0}" step="any"` : ''} ${attrs} value="${esc(value)}">`;
         return `<div class="form-group ${extra.wide ? 'crm-wide' : ''}">
@@ -266,13 +267,25 @@ const Crm = (() => {
 
     // ── Customers ─────────────────────────────────────────
     const YES_NO = [['', 'Not set'], ['Yes', 'Yes'], ['No', 'No']];
+    const choices = (values) => [['', 'Not set'], ...values.map((v) => [v, v])];
+    const CLIENT_TYPES = ['ICS AMC', 'ICS Chargeable', 'New Client', 'Inactive'];
+    const SERVICES_TAKEN = ['ICS AMC', 'ICS Chargeable', 'Other AMC', 'Other Chargeable'];
+    // States and union territories
+    const STATES = [
+        'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh',
+        'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir',
+        'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
+        'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh',
+        'Uttarakhand', 'West Bengal',
+    ];
     const CUSTOMER_FIELDS = [
-        ['name', 'Client name', 'text', { required: true, wide: true }], ['phone', 'Phone'], ['email', 'Email', 'email'], ['company', 'Company'], ['gstin', 'GSTIN'],
-        ['address', 'Address', 'textarea', { wide: true }], ['city', 'City'], ['state', 'State'],
-        ['client_type', 'Type of client'], ['service_taken', 'Service taken by client'], ['per_day_charges', 'Per day charges (₹)', 'number'],
-        ['marketing_mail_type', 'Type of marketing mail sent'], ['payment_process', 'Payment process'], ['hard_copy_courier', 'Hard copy courier', YES_NO],
-        ['bill_remarks', 'Bill related remarks', 'textarea', { wide: true }], ['visit_remarks', 'Visit related remarks', 'textarea', { wide: true }],
-        ['notes', 'Notes', 'textarea', { wide: true }],
+        ['name', 'Client name', 'text', { required: true, wide: true }],
+        ['address', 'Address', 'textarea', { wide: true }], ['city', 'City'], ['state', 'State', choices(STATES)],
+        ['client_type', 'Type of client', choices(CLIENT_TYPES)], ['service_taken', 'Services taken by client', choices(SERVICES_TAKEN)],
+        ['gstin', 'GSTIN'], ['per_day_charges', 'Per day charges (₹)', 'number'],
+        ['marketing_mail_type', 'Type of marketing mail sent'], ['hard_copy_courier', 'Hard copy courier', YES_NO],
+        ['payment_process', 'Payment process', 'textarea', { wide: true }], ['bill_remarks', 'Bill related remarks', 'textarea', { wide: true }],
+        ['visit_remarks', 'Visit related remarks', 'textarea', { wide: true }],
     ];
 
     /** Read-only list of label and value; empty values show a dash. */
@@ -283,14 +296,14 @@ const Crm = (() => {
 
     function customersPage(id) {
         if (id) return customerPage(id);
-        const rows = D.db().customers.filter((c) => matches(c, ['name', 'phone', 'company', 'city', 'email', 'client_type'], search.customers));
+        const rows = D.db().customers.filter((c) => matches(c, ['name', 'city', 'client_type'], search.customers));
         return page(header('Directory', 'Customers', "Everyone you've sold to or serviced.",
             can('customers:write') ? button('customer-new', 'New customer', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
-            searchBox('customers', 'Search name, phone, city…') +
-            table(['Customer', 'Type', 'Phone', 'City', 'GSTIN', 'Contact'], rows.map((c) => `<tr>
-                <td><a href="#customers/${esc(c.id)}"><strong>${esc(c.name)}</strong></a>${c.company && c.company !== c.name ? `<small>${esc(c.company)}</small>` : ''}</td>
-                <td>${esc(c.client_type || '—')}</td><td class="crm-mono">${esc(c.phone || '—')}</td><td>${esc(c.city || '—')}</td><td class="crm-mono">${esc(c.gstin || '—')}</td>
-                <td><div class="crm-actions">${contactLinks(c.phone)}</div></td></tr>`), 'No customers found'));
+            searchBox('customers', 'Search name, city, type…') +
+            table(['Customer', 'Type', 'City', 'GSTIN', 'Contact'], rows.map((c) => `<tr>
+                <td><a href="#customers/${esc(c.id)}"><strong>${esc(c.name)}</strong></a></td>
+                <td>${esc(c.client_type || '—')}</td><td>${esc(c.city || '—')}</td><td class="crm-mono">${esc(c.gstin || '—')}</td>
+                <td><div class="crm-actions">${contactLinks(D.customerPhone(c))}</div></td></tr>`), 'No customers found'));
     }
 
     function customerPage(id) {
@@ -325,18 +338,18 @@ const Crm = (() => {
         const tab = tabs.find(([key]) => key === filters.customerTab) || tabs[0];
         const billed = docs.filter((d) => d.doc_type === 'invoice').reduce((a, d) => a + d.total, 0);
 
-        return page(header('Customer', c.name, [c.phone, c.email, c.gstin && `GSTIN ${c.gstin}`].filter(Boolean).join(' · '),
-            back + contactLinks(c.phone, { labels: true }) +
+        return page(header('Customer', c.name, c.gstin ? `GSTIN ${c.gstin}` : '',
+            back + contactLinks(D.customerPhone(c), { labels: true }) +
             (can('docs:write') ? link(`quotations/new?customer=${c.id}`, 'Quote', { ico: 'fa-file-signature', cls: 'btn btn-primary btn-sm' }) : '') +
             (can('tickets:manage') ? link(`tickets/new?customer=${c.id}`, 'Service call', { ico: 'fa-screwdriver-wrench' }) : '') +
             (write ? button('customer-edit', 'Edit', { id, ico: 'fa-pen' }) : '') +
             (can('customers:delete') ? iconButton('customer-delete', id, 'fa-trash', 'Delete customer') : '')), `
             <div class="dash-card"><h2 class="dash-card-label">Client details</h2>
                 ${detailsHtml([
-                    ['Address', c.address], ['City', c.city], ['State', c.state], ['Type of client', c.client_type], ['Service taken by client', c.service_taken],
+                    ['Address', c.address], ['City', c.city], ['State', c.state], ['Type of client', c.client_type], ['Services taken by client', c.service_taken],
                     ['Per day charges', c.per_day_charges ? inr(c.per_day_charges, 2) : ''], ['Type of marketing mail sent', c.marketing_mail_type],
                     ['Payment process', c.payment_process], ['Hard copy courier', c.hard_copy_courier],
-                    ['Bill related remarks', c.bill_remarks], ['Visit related remarks', c.visit_remarks], ['Notes', c.notes],
+                    ['Bill related remarks', c.bill_remarks], ['Visit related remarks', c.visit_remarks],
                 ])}</div>
             ${can('docs:read') ? `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-label">Lifetime billing</span><span class="dash-stat-value">${inr(billed)}</span></div>
                 <div class="dash-stat"><span class="dash-stat-label">Service tickets</span><span class="dash-stat-value">${tickets.length}</span></div></div>` : ''}
@@ -627,7 +640,7 @@ const Crm = (() => {
             manage ? button('ticket-new', 'Log service call', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
             chips('ticket', ['active', 'all', ...TICKET_STATUSES]) +
             (rows.length ? `<div class="crm-cards">${rows.map((t) => {
-                const tech = D.find('users', t.assigned_to), phone = D.find('customers', t.customer_id)?.phone;
+                const tech = D.find('users', t.assigned_to), phone = D.customerPhone(D.find('customers', t.customer_id));
                 return `<article class="card crm-ticket ${t.priority === 'emergency' && D.isActiveTicket(t) ? 'crm-ticket--emergency' : ''}">
                     <div class="crm-split"><b class="crm-mono">${esc(t.number)}</b><span>${pill(t.priority)} ${pill(t.status)}</span></div>
                     <strong>${esc(customerName(t))}</strong><p class="text-sm">${esc(t.issue)}</p>
@@ -660,7 +673,7 @@ const Crm = (() => {
         const c = D.find('customers', t.customer_id), address = [c?.address, c?.city, c?.state].filter(Boolean).join(', ');
         openDialog({
             title: `${t.number} · ${customerName(t)}`, saveLabel: 'Update job',
-            before: `<p>${esc(t.issue)}</p><div class="crm-actions">${contactLinks(c?.phone, { labels: true, text: `Hello, this is regarding your service request ${t.number}.` })}
+            before: `<p>${esc(t.issue)}</p><div class="crm-actions">${contactLinks(D.customerPhone(c), { labels: true, text: `Hello, this is regarding your service request ${t.number}.` })}
                 ${address ? `<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="https://maps.google.com/?q=${encodeURIComponent(address)}">${icon('fa-location-dot')}Map</a>` : ''}</div>`,
             fields: [
                 ['status', 'Status', opts(TICKET_STATUSES.filter((s) => s !== 'closed' || can('tickets:close'))), { wide: true }], ['diagnosis', 'Diagnosis', 'textarea', { wide: true, placeholder: 'What did you find?' }],

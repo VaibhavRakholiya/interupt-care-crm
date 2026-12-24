@@ -280,6 +280,9 @@ const CrmData = (() => {
         await commit(updates);
     }
 
+    /** Number to call: the first contact person with one, else the phone saved on the customer before TASK-976. */
+    const customerPhone = (customer) => customer?.contacts.find((p) => p.phone)?.phone || customer?.phone || '';
+
     /** Add or edit one entry of a customer's list. */
     async function saveCustomerEntry(customerId, list, id, fields) {
         await load();
@@ -297,12 +300,12 @@ const CrmData = (() => {
         const lead = mustFind('leads', id);
         const existing = lead.customer_id && find('customers', lead.customer_id);
         if (existing) return existing;
-        const customerId = newId('c');
+        const customerId = newId('c'), contactId = newId('c'), created_at = new Date().toISOString();
         await commit({
             [`customers/${customerId}`]: {
-                id: customerId, created_at: new Date().toISOString(),
-                name: lead.name, phone: lead.phone, email: lead.email || '', company: lead.company,
-                gstin: '', address: '', city: '', state: _db.settings.state, notes: '',
+                id: customerId, created_at,
+                name: lead.company || lead.name, gstin: '', address: '', city: '', state: _db.settings.state,
+                contacts: { [contactId]: { id: contactId, created_at, name: lead.name, phone: lead.phone, email: lead.email || '' } },
             },
             [`leads/${id}/customer_id`]: customerId,
         });
@@ -343,7 +346,7 @@ const CrmData = (() => {
             ...fields, ...totals, id, created_at: new Date().toISOString(),
             number: await nextNumber(`${isInvoice ? 'INV' : 'QT'}/${financialYear(fields.date)}/`),
             // Copied so a later change to the customer never alters an issued document.
-            customer: { name: c.name, phone: c.phone, company: c.company, gstin: c.gstin, address: c.address, city: c.city, state: c.state },
+            customer: { name: c.name, phone: customerPhone(c), company: c.company, gstin: c.gstin, address: c.address, city: c.city, state: c.state },
             amount_paid: 0,
             status: isInvoice ? paymentStatus(0, totals.total) : 'draft',
         };
@@ -490,7 +493,7 @@ const CrmData = (() => {
         label, inr, isoDate, computeTotals, amountInWords, financialYear, paymentStatus, describeContract, isLowStock, isActiveTicket,
         can: (perm) => can(_me, perm),
         db: () => _db, me: () => _me, find, load,
-        save, remove, removeCustomer, saveCustomerEntry, removeCustomerEntry, convertLead, adjustStock,
+        save, remove, removeCustomer, saveCustomerEntry, removeCustomerEntry, customerPhone, convertLead, adjustStock,
         saveDocument, convertQuotation, recordPayment, removeDocument,
         saveTicket, updateWork, setRole, saveSettings, dashboard,
     };

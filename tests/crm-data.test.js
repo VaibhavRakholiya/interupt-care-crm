@@ -18,7 +18,7 @@ test.beforeEach(async () => {
 });
 
 const line = (over) => ({ product_id: '', description: 'UPS', hsn: '8504', qty: 1, rate: 100, discount_pct: 0, gst_rate: 18, ...over });
-const customer = () => C.save('customers', null, { name: 'Asha', phone: '98', company: '', gstin: '', address: '', city: '', state: 'Goa', notes: '' });
+const customer = () => C.save('customers', null, { name: 'Asha', gstin: '', address: '', city: '', state: 'Goa' });
 const product = (over) => C.save('products', null, { name: 'UPS', category: 'ups', stock: 10, min_stock: 2, price: 100, ...over });
 
 test('data is stored under interrupt-care-crm only', async () => {
@@ -176,10 +176,18 @@ test('parallel invoices get different numbers', async () => {
 });
 
 test('lead converts to one customer', async () => {
-    const l = await C.save('leads', null, { name: 'Ravi', phone: '9', company: '', value: 5, status: 'new' });
+    const l = await C.save('leads', null, { name: 'Ravi', phone: '9', company: 'Acme', value: 5, status: 'new' });
     const a = await C.convertLead(l.id), b = await C.convertLead(l.id);
     assert.equal(a.id, b.id);
     assert.equal(C.db().customers.length, 1);
+    assert.deepEqual([a.name, a.contacts.length, a.contacts[0].name, a.contacts[0].phone], ['Acme', 1, 'Ravi', '9']);
+});
+
+test('the number to call comes from the contact persons, then the old customer phone', () => {
+    assert.equal(C.customerPhone({ phone: '1', contacts: [{ phone: '' }, { phone: '2' }] }), '2');
+    assert.equal(C.customerPhone({ phone: '1', contacts: [] }), '1');
+    assert.equal(C.customerPhone({ contacts: [] }), '');
+    assert.equal(C.customerPhone(null), '');
 });
 
 test('a customer keeps many contact persons and products', async () => {

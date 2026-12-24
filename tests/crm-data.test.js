@@ -182,7 +182,7 @@ test('lead converts to one customer', async () => {
     assert.equal(C.db().customers.length, 1);
 });
 
-test('a customer keeps many contact persons', async () => {
+test('a customer keeps many contact persons and products', async () => {
     const c = await customer();
     const contacts = () => C.find('customers', c.id).contacts;
     assert.deepEqual(contacts(), []);
@@ -192,6 +192,8 @@ test('a customer keeps many contact persons', async () => {
     await C.saveCustomerEntry(c.id, 'contacts', ravi.id, { phone: '3' });
     await C.save('customers', c.id, { name: 'Asha K' });
     assert.deepEqual(contacts().map((p) => [p.name, p.phone]).sort(), [['Meera', '2'], ['Ravi', '3']]);
+    await C.saveCustomerEntry(c.id, 'products', null, { make: 'APC' });
+    assert.deepEqual([contacts().length, C.find('customers', c.id).products[0].make], [2, 'APC']);
     await C.removeCustomerEntry(c.id, 'contacts', ravi.id);
     assert.deepEqual(contacts().map((p) => p.name), ['Meera']);
     await assert.rejects(C.saveCustomerEntry(c.id, 'contacts', ravi.id, { phone: '4' }), /no longer exists/);

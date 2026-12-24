@@ -43,7 +43,7 @@ const CrmData = (() => {
     const COLLECTIONS = ['leads', 'customers', 'products', 'documents', 'tickets', 'contracts', 'users'];
 
     // Lists kept inside a customer record, one node per entry.
-    const CUSTOMER_LISTS = ['contacts'];
+    const CUSTOMER_LISTS = ['contacts', 'products'];
 
     // ── Formatting and rules (pure) ───────────────────────
     const label  = (v) => LABELS[v] ?? v;

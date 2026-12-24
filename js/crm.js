@@ -122,7 +122,7 @@ const Crm = (() => {
     // A field is [key, label, type, extra]; type is text (default), number, date, textarea or an options list.
     function fieldHtml([key, text, type = 'text', extra = {}], values) {
         const id = `crm-f-${key}`, value = values[key] ?? '';
-        const attrs = `id="${id}" name="${key}" ${extra.required ? 'required' : ''} ${extra.placeholder ? `placeholder="${esc(extra.placeholder)}"` : ''}`;
+        const attrs = `id="${id}" name="${key}" ${extra.required ? 'required' : ''} ${extra.placeholder ? `placeholder="${esc(extra.placeholder)}"` : ''} ${extra.pattern ? `pattern="${esc(extra.pattern)}"` : ''}`;
         const control = Array.isArray(type) ? selectHtml(attrs, type, value)
             : type === 'textarea' ? `<textarea class="form-control" rows="2" ${attrs}>${esc(value)}</textarea>`
             : `<input class="form-control" type="${type}" ${type === 'number' ? `min="${extra.min ?? 0}" step="any"` : ''} ${attrs} value="${esc(value)}">`;
@@ -307,6 +307,13 @@ const Crm = (() => {
                     <td class="crm-mono">${esc(p.phone || '—')}</td><td>${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '—'}</td>
                     ${['marketing_mail', 'for_visit', 'for_bill', 'for_offer', 'chargeable_call'].map((key) => `<td>${esc(p[key] || '—')}</td>`).join('')}
                     <td><div class="crm-actions">${contactLinks(p.phone)}${write ? iconButton('contact-edit', p.id, 'fa-pen', 'Edit contact person') + iconButton('contact-delete', p.id, 'fa-trash', 'Delete contact person') : ''}</div></td></tr>`), 'No contact persons yet')],
+            ['products', `Products (${c.products.length})`, (write ? `<div class="crm-actions">${button('unit-new', 'Add product', { ico: 'fa-plus' })}</div>` : '') +
+                (c.products.length ? c.products.map((u) => `<article class="card crm-ticket"><div class="crm-split"><strong>${esc([u.make, u.model].filter(Boolean).join(' '))}</strong>
+                    <div class="crm-actions">${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit product') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete product') : ''}</div></div>
+                    ${detailsHtml([['Client name', c.name], ...UNIT_FIELDS.flatMap(([key, text, type]) => {
+                        const row = [text, Array.isArray(type) ? type.find(([v]) => v && v === u[key])?.[1] : u[key]];
+                        return key === 'batteries_per_bank' ? [row, ['Total batteries', totalBatteries(u)]] : [row];
+                    })])}</article>`).join('') : `<div class="card">${UI.emptyState({ title: 'No products yet' })}</div>`)],
             can('docs:read') && ['documents', `Quotes & invoices (${docs.length})`, table(['Type', 'Number', 'Date', 'Total', 'Status'], docs.map((d) => `<tr>
                 <td>${label(d.doc_type)}</td><td><a class="crm-mono" href="#documents/${esc(d.id)}/print">${esc(d.number)}</a></td><td>${fmtDate(d.date)}</td>
                 <td class="crm-mono">${inr(d.total)}</td><td>${pill(d.status)}</td></tr>`), 'No documents yet')],
@@ -343,6 +350,19 @@ const Crm = (() => {
         ['for_visit', 'For visit', YES_NO], ['for_bill', 'For bill', YES_NO], ['for_offer', 'For offer', YES_NO], ['chargeable_call', 'Chargeable call', YES_NO],
     ];
 
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    // Equipment installed at the customer's site, unlike the stock catalogue under Products & Stock.
+    const UNIT_FIELDS = [
+        ['make', 'Make', 'text', { required: true }], ['model', 'Model'], ['rating_kva', 'Rating (kVA)'], ['configuration', 'Conf.'],
+        ['serial_no', 'Sr. no.'], ['location', 'UPS location'], ['ups_under', 'UPS under'], ['charger', 'Chg'],
+        ['sys_sc_cpu1', 'Sys SC CPU1'], ['prc_cpu2', 'PRC CPU2'], ['ui', 'UI'],
+        ['battery_type', 'Batt. type'], ['battery_make', 'Batt. make'], ['battery_ah', 'AH rating'],
+        ['battery_banks', 'No. of banks', 'number'], ['batteries_per_bank', 'Batt. in 1 bank', 'number'], ['battery_code', 'Battery code'],
+        ['expire_year', 'Expire year', 'text', { pattern: '[0-9]{4}', placeholder: 'e.g. 2028' }],
+        ['expire_month', 'Expire month', [['', 'Not set'], ...MONTHS.map((name, i) => [String(i + 1), name])]],
+    ];
+    const totalBatteries = (u) => u.battery_banks * u.batteries_per_bank;
+
     /** The customer whose page is open. */
     const openCustomer = () => D.find('customers', routeParts()[1]);
 
@@ -354,6 +374,21 @@ const Crm = (() => {
             values: customer.contacts.find((p) => p.id === contactId) || {},
             onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'contacts', contactId, f); UI.toast(contactId ? 'Contact person updated' : 'Contact person added', 'success'); },
         });
+    }
+
+    function unitDialog(unitId) {
+        const customer = openCustomer();
+        openDialog({
+            title: `${unitId ? 'Edit product' : 'New product'} · ${customer.name}`, saveLabel: 'Save product',
+            fields: UNIT_FIELDS,
+            values: customer.products.find((u) => u.id === unitId) || { battery_banks: 0, batteries_per_bank: 0 },
+            after: '<p>Total batteries: <b class="crm-mono" id="crmTotalBatteries"></b></p>',
+            onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'products', unitId, f); UI.toast(unitId ? 'Product updated' : 'Product added', 'success'); },
+        });
+        const { battery_banks, batteries_per_bank } = document.getElementById('crmModalForm').elements;
+        const sync = () => { document.getElementById('crmTotalBatteries').textContent = battery_banks.value * batteries_per_bank.value; };
+        [battery_banks, batteries_per_bank].forEach((el) => el.addEventListener('input', sync));
+        sync();
     }
 
     function deleteCustomerEntry(list, id, message) {
@@ -730,6 +765,9 @@ const Crm = (() => {
         'contact-new':    () => contactDialog(),
         'contact-edit':   (id) => contactDialog(id),
         'contact-delete': (id) => deleteCustomerEntry('contacts', id, 'Delete this contact person?'),
+        'unit-new':    () => unitDialog(),
+        'unit-edit':   (id) => unitDialog(id),
+        'unit-delete': (id) => deleteCustomerEntry('products', id, 'Delete this product from the customer?'),
         'product-new':  () => productDialog(null),
         'product-edit': (id) => productDialog(D.find('products', id)),
         'product-delete': (id) => confirmDelete(`Delete ${D.find('products', id).name}?`, () => D.remove('products', id)),

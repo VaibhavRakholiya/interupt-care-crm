@@ -37,13 +37,13 @@
       },
       "tickets": {
         ".indexOn": "assigned_to",
-        ".read": "auth != null && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && query.orderByChild === 'assigned_to' && query.equalTo === auth.uid))",
+        ".read": "auth != null && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val().matches(/^(admin|sales)$/) || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && query.orderByChild === 'assigned_to' && query.equalTo === auth.uid))",
         ".write": "auth != null && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'admin'",
         "$id": {
           "$field": {
-            ".write": "auth != null && $field.matches(/^(status|diagnosis|parts_replaced)$/) && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && data.parent().child('assigned_to').val() === auth.uid",
+            ".write": "auth != null && $field.matches(/^(status|diagnosis|parts_replaced)$/) && data.parent().child('id').exists() && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'sales' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && data.parent().child('assigned_to').val() === auth.uid && data.parent().child('status').val() !== 'closed' && ($field !== 'status' || newData.val().matches(/^(open|in_progress|on_hold|resolved)$/))))",
             "$entry": {
-              ".write": "auth != null && $field === 'log' && !data.exists() && root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && root.child('interrupt-care-crm/tickets').child($id).child('assigned_to').val() === auth.uid"
+              ".write": "auth != null && $field === 'log' && !data.exists() && root.child('interrupt-care-crm/tickets').child($id).child('id').exists() && (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'sales' || (root.child('interrupt-care-crm/users').child(auth.uid).child('role').val() === 'technician' && root.child('interrupt-care-crm/tickets').child($id).child('assigned_to').val() === auth.uid && root.child('interrupt-care-crm/tickets').child($id).child('status').val() !== 'closed'))"
             }
           }
         }

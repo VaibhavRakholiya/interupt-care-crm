@@ -13,8 +13,10 @@ The app uses Firebase Authentication (email and password) for sign-in and the Re
 `database.rules.json` enforces the CRM roles, so nobody can get around them by calling the database directly:
 
 - Pending: can only read their own team record. Nobody except an admin can change a role.
-- Technician: reads customers, company settings and their own tickets, and updates the work on those tickets.
+- Technician: reads customers, company settings and their own tickets, and updates the work on those tickets
+  up to Resolved. Cannot close a ticket or change a closed one.
 - Sales: reads and edits leads, customers, products, quotations and invoices. Only leads can be deleted.
+  Reads all tickets and updates their work, including closing them. Cannot see or change the team.
 - Admin: everything.
 
 If you change what a role may read, change `READS` in `js/crm-data.js` to match.

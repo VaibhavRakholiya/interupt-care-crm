@@ -113,7 +113,43 @@ test('each role loads only the data it may read', async () => {
         return ['customers', 'products', 'tickets', 'users'].map((n) => C.db()[n].length);
     };
     assert.deepEqual(await as('technician'), [1, 0, 1, 1]);
-    assert.deepEqual(await as('sales'), [1, 1, 0, 1]);
+    assert.deepEqual(await as('sales'), [1, 1, 2, 1]);
+});
+
+test('a technician works a ticket up to resolved, sales closes it', async () => {
+    const c = await customer();
+    const t = await C.saveTicket(null, { customer_id: c.id, issue: 'x', type: 'repair', priority: 'high', assigned_to: 'tech' });
+    for (const [uid, role] of [['tech', 'technician'], ['sam', 'sales']]) {
+        signIn(uid);
+        await C.load();
+        signIn('owner');
+        await C.load();
+        await C.setRole(uid, role);
+    }
+    const work = (status) => C.updateWork(t.id, { status, diagnosis: '', parts_replaced: '' });
+    signIn('tech');
+    await C.load();
+    await assert.rejects(work('closed'), /Only an admin or sales/);
+    assert.equal((await work('resolved')).status, 'resolved');
+    signIn('sam');
+    await C.load();
+    assert.equal((await work('closed')).status, 'closed');
+    signIn('tech');
+    await C.load();
+    await assert.rejects(work('open'), /Only an admin or sales/);
+});
+
+test('sales can still work while older rules refuse tickets', async () => {
+    await customer();
+    signIn('sam');
+    await C.load();
+    signIn('owner');
+    await C.load();
+    await C.setRole('sam', 'sales');
+    signIn('sam');
+    globalThis.fetch = (url, opt) => (url.includes('/tickets.json') ? Promise.resolve(new Response('{}', { status: 401 })) : rtdb.fetch(url, opt));
+    await C.load();
+    assert.deepEqual([C.db().customers.length, C.db().tickets.length], [1, 0]);
 });
 
 test('parallel invoices get different numbers', async () => {

@@ -530,17 +530,17 @@ const Crm = (() => {
 
     // ── Service tickets ───────────────────────────────────
     function ticketsPage(action) {
-        const manage = can('tickets:manage'), f = filters.ticket;
+        const manage = can('tickets:manage'), all = can('tickets:close'), f = filters.ticket;
         if (action === 'new' && manage) {
             const customer = new URLSearchParams(location.hash.split('?')[1]).get('customer') || '';
             history.replaceState(null, '', '#tickets');
             // After this paint: the dialog must open over the list, not before it exists.
             setTimeout(() => ticketDialog(null, customer));
         }
-        const rows = D.db().tickets.filter((t) => (manage || t.assigned_to === D.me().id) &&
+        const rows = D.db().tickets.filter((t) => (all || t.assigned_to === D.me().id) &&
             (f === 'all' || (f === 'active' ? D.isActiveTicket(t) : t.status === f)));
-        return page(header('Service desk', manage ? 'Service tickets' : 'My jobs',
-            manage ? 'Log complaints, assign technicians, track every visit.' : 'Jobs assigned to you. Open a job to update it.',
+        return page(header('Service desk', all ? 'Service tickets' : 'My jobs',
+            manage ? 'Log complaints, assign technicians, track every visit.' : all ? 'Track every job and close it once it is resolved.' : 'Jobs assigned to you. Open a job to update it.',
             manage ? button('ticket-new', 'Log service call', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
             chips('ticket', ['active', 'all', ...TICKET_STATUSES]) +
             (rows.length ? `<div class="crm-cards">${rows.map((t) => {
@@ -549,11 +549,11 @@ const Crm = (() => {
                     <div class="crm-split"><b class="crm-mono">${esc(t.number)}</b><span>${pill(t.priority)} ${pill(t.status)}</span></div>
                     <strong>${esc(customerName(t))}</strong><p class="text-sm">${esc(t.issue)}</p>
                     <p class="crm-meta"><span>${label(t.type)}</span>${t.product_desc ? `<span>${esc(t.product_desc)}</span>` : ''}${t.scheduled_date ? `<span>${icon('fa-calendar')} ${fmtDate(t.scheduled_date)}</span>` : ''}</p>
-                    <div class="crm-split"><span class="text-sm">${tech ? esc(tech.name || tech.email) : 'Unassigned'}</span><div class="crm-actions">
+                    <div class="crm-split"><span class="text-sm">${tech ? esc(tech.name || tech.email) : t.assigned_to ? 'Assigned' : 'Unassigned'}</span><div class="crm-actions">
                         ${phone ? `<a class="btn btn-secondary btn-icon btn-sm" href="${esc(telLink(phone))}" aria-label="Call customer">${icon('fa-phone')}</a>` : ''}
                         ${manage ? iconButton('ticket-edit', t.id, 'fa-pen', 'Edit ticket') + iconButton('ticket-delete', t.id, 'fa-trash', 'Delete ticket') : ''}
-                        ${button('ticket-work', 'Update', { id: t.id, cls: 'btn-primary btn-sm' })}</div></div></article>`;
-            }).join('')}</div>` : `<div class="card">${UI.emptyState({ title: manage ? 'No tickets here' : 'No jobs assigned', body: manage ? '' : 'New jobs from your admin will appear here.' })}</div>`));
+                        ${all || t.status !== 'closed' ? button('ticket-work', 'Update', { id: t.id, cls: 'btn-primary btn-sm' }) : ''}</div></div></article>`;
+            }).join('')}</div>` : `<div class="card">${UI.emptyState({ title: all ? 'No tickets here' : 'No jobs assigned', body: all ? '' : 'New jobs from your admin will appear here.' })}</div>`));
     }
 
     function ticketDialog(ticket, customerId = '') {
@@ -580,7 +580,7 @@ const Crm = (() => {
             before: `<p>${esc(t.issue)}</p><div class="crm-actions">${contactLinks(c?.phone, { labels: true, text: `Hello, this is regarding your service request ${t.number}.` })}
                 ${address ? `<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="https://maps.google.com/?q=${encodeURIComponent(address)}">${icon('fa-location-dot')}Map</a>` : ''}</div>`,
             fields: [
-                ['status', 'Status', opts(TICKET_STATUSES), { wide: true }], ['diagnosis', 'Diagnosis', 'textarea', { wide: true, placeholder: 'What did you find?' }],
+                ['status', 'Status', opts(TICKET_STATUSES.filter((s) => s !== 'closed' || can('tickets:close'))), { wide: true }], ['diagnosis', 'Diagnosis', 'textarea', { wide: true, placeholder: 'What did you find?' }],
                 ['parts_replaced', 'Parts replaced', 'text', { wide: true, placeholder: 'e.g. 4 x 12V 42Ah SMF' }], ['note', 'Add a note', 'textarea', { wide: true }],
             ],
             values: t,
@@ -638,8 +638,8 @@ const Crm = (() => {
     // ── Team and company ──────────────────────────────────
     function teamPage() {
         const hints = {
-            admin: 'Everything, incl. reports, users & settings', sales: 'Customers, leads, products, quotations & invoices',
-            technician: 'Only service jobs assigned to them', pending: 'No CRM access until approved',
+            admin: 'Everything, incl. reports, users & settings', sales: 'Customers, leads, products, quotations & invoices; updates and closes service tickets',
+            technician: 'Only service jobs assigned to them, up to Resolved', pending: 'No CRM access until approved',
         };
         const users = [...D.db().users].sort((a, b) => (b.role === 'pending') - (a.role === 'pending'));
         const waiting = users.filter((u) => u.role === 'pending').length;
@@ -740,7 +740,7 @@ const Crm = (() => {
     function updateNav() {
         document.getElementById('sidebarUserRole').textContent = label(D.me().role);
         NAV.forEach((n) => { document.getElementById(`nav-${n.route}`).hidden = !can(n.perm); });
-        document.querySelector('#nav-tickets .nav-label').textContent = can('tickets:manage') ? 'Service Tickets' : 'My Jobs';
+        document.querySelector('#nav-tickets .nav-label').textContent = can('tickets:close') ? 'Service Tickets' : 'My Jobs';
     }
 
     /** Show what is already loaded, then refresh it from the cloud. */

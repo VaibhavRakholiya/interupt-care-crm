@@ -25,14 +25,15 @@ const CrmData = (() => {
     const ROLES  = ['admin', 'sales', 'technician', 'pending'];
     const PERMISSIONS = {
         admin:      ['*'],
-        sales:      ['leads:read', 'customers:read', 'customers:write', 'products:read', 'products:write', 'docs:read', 'docs:write'],
+        sales:      ['leads:read', 'customers:read', 'customers:write', 'products:read', 'products:write', 'docs:read', 'docs:write',
+                     'tickets:read', 'tickets:close'],
         technician: ['tickets:read'],
         pending:    [],
     };
     // What each role may read; database.rules.json enforces the same list.
     const READS = {
         admin:      ['settings', 'leads', 'customers', 'products', 'documents', 'tickets', 'contracts', 'users'],
-        sales:      ['settings', 'leads', 'customers', 'products', 'documents'],
+        sales:      ['settings', 'leads', 'customers', 'products', 'documents', 'tickets'],
         technician: ['settings', 'customers', 'tickets'],
     };
     const DEFAULT_SETTINGS = {
@@ -193,7 +194,13 @@ const CrmData = (() => {
         await Promise.all((READS[me.role] || []).map(async (name) => {
             const ownOnly = name === 'tickets' && me.role === 'technician';
             const query = ownOnly ? `&orderBy="assigned_to"&equalTo=${encodeURIComponent(JSON.stringify(user.uid))}` : '';
-            raw[name] = await (await request(`/${name}`, { query })).json();
+            try {
+                raw[name] = await (await request(`/${name}`, { query })).json();
+            } catch (e) {
+                // shortcut: rules published before TASK-971 refuse this read, remove once the new rules are live
+                if (!(e.denied && name === 'tickets' && me.role === 'sales')) throw e;
+                console.warn('CRM: service tickets need the latest database.rules.json to be published.');
+            }
         }));
 
         // A slow read that began before a save must not replace the newer data.
@@ -404,6 +411,9 @@ const CrmData = (() => {
     async function updateWork(id, { note, ...fields }) {
         await load();
         const before = mustFind('tickets', id);
+        if (!can(_me, 'tickets:close') && [before.status, fields.status].includes('closed')) {
+            throw new Error('Only an admin or sales user can close a ticket or change a closed one.');
+        }
         const text = [
             fields.status !== before.status && `Status: ${label(fields.status)}`,
             fields.diagnosis !== before.diagnosis && `Diagnosis: ${fields.diagnosis || 'cleared'}`,

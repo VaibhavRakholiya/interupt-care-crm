@@ -139,6 +139,21 @@ test('a technician works a ticket up to resolved, sales closes it', async () => 
     await assert.rejects(work('open'), /Only an admin or sales/);
 });
 
+test('only an admin has access to Team & Roles', async () => {
+    assert.equal(C.can('users:manage'), true);
+    signIn('sam');
+    await C.load();
+    for (const role of ['sales', 'technician']) {
+        signIn('owner');
+        await C.load();
+        await C.setRole('sam', role);
+        signIn('sam');
+        await C.load();
+        assert.equal(C.can('users:manage'), false);
+        assert.deepEqual(C.db().users.map((u) => u.id), ['sam']);
+    }
+});
+
 test('sales can still work while older rules refuse tickets', async () => {
     await customer();
     signIn('sam');

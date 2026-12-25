@@ -887,6 +887,8 @@ img, svg { display: block; max-width: 100%; }
     outline: none;
 }
 
+.form-control:disabled { opacity: 0.45; cursor: not-allowed; }
+
 .form-control.error { border-color: var(--priority-critical); }
 
 textarea.form-control { resize: vertical; min-height: 80px; }

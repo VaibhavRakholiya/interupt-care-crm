@@ -438,6 +438,11 @@ const Crm = (() => {
             values: customer || { state: D.db().settings.state },
             onSave: async (f) => { onSaved(await D.save('customers', customer?.id, f)); UI.toast(customer ? 'Customer updated' : 'Customer added', 'success'); },
         });
+        const { client_type, per_day_charges } = document.getElementById('crmModalForm').elements;
+        // Disabled, not cleared: a charge already saved survives a change of client type.
+        const sync = () => { per_day_charges.disabled = !['ICS Chargeable', 'New Client'].includes(client_type.value); };
+        client_type.addEventListener('change', sync);
+        sync();
     }
 
     // ── Products ──────────────────────────────────────────

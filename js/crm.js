@@ -44,7 +44,7 @@ const Crm = (() => {
         green: ['resolved', 'paid', 'active', 'won', 'accepted', 'technician'],
     };
 
-    const filters = { customer: 'all', product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', customerTab: 'contacts' };
+    const filters = { customer: 'all', newClientService: 'all', product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', customerTab: 'contacts' };
     const search  = { customers: '', products: '' };
     let _draft = null;       // quotation / invoice being edited: { hash, ... }
     let _formHash = null;    // route whose unsaved form is on screen and must not be repainted
@@ -296,10 +296,13 @@ const Crm = (() => {
 
     function customersPage(id) {
         if (id) return customerPage(id);
-        const rows = D.db().customers.filter((c) => (filters.customer === 'all' || c.client_type === filters.customer) && matches(c, ['name', 'city', 'client_type'], search.customers));
+        const isNew = filters.customer === 'New Client';
+        const rows = D.db().customers.filter((c) => (filters.customer === 'all' || c.client_type === filters.customer) &&
+            (!isNew || filters.newClientService === 'all' || c.service_taken === filters.newClientService) && matches(c, ['name', 'city', 'client_type'], search.customers));
         return page(header('Directory', 'Customers', "Everyone you've sold to or serviced.",
             can('customers:write') ? button('customer-new', 'New customer', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
             `<div class="crm-split">${chips('customer', ['all', ...CLIENT_TYPES])}${searchBox('customers', 'Search name, city, type…')}</div>` +
+            (isNew ? chips('newClientService', ['all', 'Other AMC', 'Other Chargeable']) : '') +
             table(['Client name', 'City', 'State', 'Type of client', 'Services taken by client'], rows.map((c) => `<tr>
                 <td><a href="#customers/${esc(c.id)}"><strong>${esc(c.name)}</strong></a></td>
                 ${['city', 'state', 'client_type', 'service_taken'].map((key) => `<td>${esc(c[key] || '—')}</td>`).join('')}</tr>`), 'No customers found'));

@@ -327,6 +327,11 @@ const Crm = (() => {
                         const row = [text, Array.isArray(type) ? type.find(([v]) => v && v === u[key])?.[1] : u[key]];
                         return key === 'batteries_per_bank' ? [row, ['Total batteries', totalBatteries(u)]] : [row];
                     })])}</article>`).join('') : `<div class="card">${UI.emptyState({ title: 'No UPS yet' })}</div>`)],
+            ['components', `UPS components (${c.components.length})`, (write ? `<div class="crm-actions">${button('component-new', 'Add UPS component', { ico: 'fa-plus' })}</div>` : '') +
+                table(['Component', 'Make', 'Model', 'Sr. no.', 'Quantity', 'Remarks', ''], c.components.map((p) => `<tr>
+                    <td><strong>${esc(p.name)}</strong></td><td>${esc(p.make || '—')}</td><td>${esc(p.model || '—')}</td>
+                    <td class="crm-mono">${esc(p.serial_no || '—')}</td><td class="crm-mono">${esc(p.quantity)}</td><td class="crm-pre">${esc(p.remarks || '—')}</td>
+                    <td><div class="crm-actions">${write ? iconButton('component-edit', p.id, 'fa-pen', 'Edit UPS component') + iconButton('component-delete', p.id, 'fa-trash', 'Delete UPS component') : ''}</div></td></tr>`), 'No UPS components yet')],
             can('docs:read') && ['documents', `Quotes & invoices (${docs.length})`, table(['Type', 'Number', 'Date', 'Total', 'Status'], docs.map((d) => `<tr>
                 <td>${label(d.doc_type)}</td><td><a class="crm-mono" href="#documents/${esc(d.id)}/print">${esc(d.number)}</a></td><td>${fmtDate(d.date)}</td>
                 <td class="crm-mono">${inr(d.total)}</td><td>${pill(d.status)}</td></tr>`), 'No documents yet')],
@@ -376,6 +381,11 @@ const Crm = (() => {
     ];
     const totalBatteries = (u) => u.battery_banks * u.batteries_per_bank;
 
+    const COMPONENT_FIELDS = [
+        ['name', 'Component name', 'text', { required: true, wide: true, placeholder: 'e.g. Fan, PCB, Capacitor' }], ['make', 'Make'], ['model', 'Model'],
+        ['serial_no', 'Sr. no.'], ['quantity', 'Quantity', 'number'], ['remarks', 'Remarks', 'textarea', { wide: true }],
+    ];
+
     /** The customer whose page is open. */
     const openCustomer = () => D.find('customers', routeParts()[1]);
 
@@ -402,6 +412,16 @@ const Crm = (() => {
         const sync = () => { document.getElementById('crmTotalBatteries').textContent = battery_banks.value * batteries_per_bank.value; };
         [battery_banks, batteries_per_bank].forEach((el) => el.addEventListener('input', sync));
         sync();
+    }
+
+    function componentDialog(componentId) {
+        const customer = openCustomer();
+        openDialog({
+            title: componentId ? 'Edit UPS component' : 'New UPS component', saveLabel: 'Save component',
+            fields: COMPONENT_FIELDS,
+            values: customer.components.find((p) => p.id === componentId) || { quantity: 1 },
+            onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'components', componentId, f); UI.toast(componentId ? 'UPS component updated' : 'UPS component added', 'success'); },
+        });
     }
 
     function deleteCustomerEntry(list, id, message) {
@@ -781,6 +801,9 @@ const Crm = (() => {
         'unit-new':    () => unitDialog(),
         'unit-edit':   (id) => unitDialog(id),
         'unit-delete': (id) => deleteCustomerEntry('products', id, 'Delete this UPS from the customer?'),
+        'component-new':    () => componentDialog(),
+        'component-edit':   (id) => componentDialog(id),
+        'component-delete': (id) => deleteCustomerEntry('components', id, 'Delete this UPS component?'),
         'product-new':  () => productDialog(null),
         'product-edit': (id) => productDialog(D.find('products', id)),
         'product-delete': (id) => confirmDelete(`Delete ${D.find('products', id).name}?`, () => D.remove('products', id)),

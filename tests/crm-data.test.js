@@ -190,7 +190,7 @@ test('the number to call comes from the contact persons, then the old customer p
     assert.equal(C.customerPhone(null), '');
 });
 
-test('a customer keeps many contact persons and products', async () => {
+test('a customer keeps many contact persons, products and components', async () => {
     const c = await customer();
     const contacts = () => C.find('customers', c.id).contacts;
     assert.deepEqual(contacts(), []);
@@ -202,6 +202,8 @@ test('a customer keeps many contact persons and products', async () => {
     assert.deepEqual(contacts().map((p) => [p.name, p.phone]).sort(), [['Meera', '2'], ['Ravi', '3']]);
     await C.saveCustomerEntry(c.id, 'products', null, { make: 'APC' });
     assert.deepEqual([contacts().length, C.find('customers', c.id).products[0].make], [2, 'APC']);
+    await C.saveCustomerEntry(c.id, 'components', null, { name: 'Fan', quantity: 2 });
+    assert.deepEqual([contacts().length, C.find('customers', c.id).components[0].name], [2, 'Fan']);
     await C.removeCustomerEntry(c.id, 'contacts', ravi.id);
     assert.deepEqual(contacts().map((p) => p.name), ['Meera']);
     await assert.rejects(C.saveCustomerEntry(c.id, 'contacts', ravi.id, { phone: '4' }), /no longer exists/);

@@ -6,7 +6,7 @@ A CRM built with plain HTML, CSS and JavaScript. No framework and no build step.
 
 - Command Center: sales, outstanding payments, open tickets, low stock and renewals
 - Leads pipeline, products and stock
-- Customers with their contact persons and installed UPS units
+- Customers with their contact persons, installed UPS units and UPS components
 - Quotations and GST invoices, with printing and payment tracking
 - Service tickets, warranty and AMC contracts
 - Team roles (admin, sales, technician) and company settings

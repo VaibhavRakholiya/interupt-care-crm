@@ -300,10 +300,9 @@ const Crm = (() => {
         return page(header('Directory', 'Customers', "Everyone you've sold to or serviced.",
             can('customers:write') ? button('customer-new', 'New customer', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
             searchBox('customers', 'Search name, city, type…') +
-            table(['Client name', 'City', 'State', 'Type of client', 'Services taken by client', 'Contact'], rows.map((c) => `<tr>
+            table(['Client name', 'City', 'State', 'Type of client', 'Services taken by client'], rows.map((c) => `<tr>
                 <td><a href="#customers/${esc(c.id)}"><strong>${esc(c.name)}</strong></a></td>
-                ${['city', 'state', 'client_type', 'service_taken'].map((key) => `<td>${esc(c[key] || '—')}</td>`).join('')}
-                <td><div class="crm-actions">${contactLinks(D.customerPhone(c))}</div></td></tr>`), 'No customers found'));
+                ${['city', 'state', 'client_type', 'service_taken'].map((key) => `<td>${esc(c[key] || '—')}</td>`).join('')}</tr>`), 'No customers found'));
     }
 
     function customerPage(id) {

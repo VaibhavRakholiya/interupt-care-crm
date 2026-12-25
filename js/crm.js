@@ -280,7 +280,7 @@ const Crm = (() => {
     ];
     const CUSTOMER_FIELDS = [
         ['name', 'Client name', 'text', { required: true, wide: true }],
-        ['address', 'Address', 'textarea', { wide: true }], ['city', 'City'], ['state', 'State', choices(STATES)],
+        ['address', 'Address', 'textarea', { wide: true }], ['city', 'City'], ['state', 'State', choices(STATES)], ['country', 'Country'],
         ['client_type', 'Type of client', choices(CLIENT_TYPES)], ['service_taken', 'Services taken by client', choices(SERVICES_TAKEN)],
         ['gstin', 'GSTIN'], ['per_day_charges', 'Per day charges (₹)', 'number'],
         ['marketing_mail_type', 'Type of marketing mail sent'], ['hard_copy_courier', 'Hard copy courier', YES_NO],
@@ -357,7 +357,7 @@ const Crm = (() => {
             ${tab[2]}
             <details class="card crm-client"><summary>Client details</summary>
                 ${detailsHtml([
-                    ['Address', c.address], ['City', c.city], ['State', c.state], ['Type of client', c.client_type], ['Services taken by client', c.service_taken],
+                    ['Address', c.address], ['City', c.city], ['State', c.state], ['Country', c.country], ['Type of client', c.client_type], ['Services taken by client', c.service_taken],
                     ['Per day charges', c.per_day_charges ? inr(c.per_day_charges, 2) : ''], ['Type of marketing mail sent', c.marketing_mail_type],
                     ['Payment process', c.payment_process], ['Hard copy courier', c.hard_copy_courier],
                     ['Bill related remarks', c.bill_remarks], ['Visit related remarks', c.visit_remarks],

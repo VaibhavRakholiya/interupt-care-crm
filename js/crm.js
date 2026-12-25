@@ -349,17 +349,17 @@ const Crm = (() => {
             (can('tickets:manage') ? link(`tickets/new?customer=${c.id}`, 'Service call', { ico: 'fa-screwdriver-wrench' }) : '') +
             (write ? button('customer-edit', 'Edit', { id, ico: 'fa-pen' }) : '') +
             (can('customers:delete') ? iconButton('customer-delete', id, 'fa-trash', 'Delete customer') : '')), `
-            <div class="dash-card"><h2 class="dash-card-label">Client details</h2>
+            ${can('docs:read') ? `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-label">Lifetime billing</span><span class="dash-stat-value">${inr(billed)}</span></div>
+                <div class="dash-stat"><span class="dash-stat-label">Service tickets</span><span class="dash-stat-value">${tickets.length}</span></div></div>` : ''}
+            <div class="crm-chips">${tabs.map(([key, text]) => `<button type="button" class="filter-chip ${key === tab[0] ? 'active' : ''}" aria-pressed="${key === tab[0]}" data-act="filter" data-id="customerTab:${key}">${esc(text)}</button>`).join('')}</div>
+            ${tab[2]}
+            <details class="card crm-client"><summary>Client details</summary>
                 ${detailsHtml([
                     ['Address', c.address], ['City', c.city], ['State', c.state], ['Type of client', c.client_type], ['Services taken by client', c.service_taken],
                     ['Per day charges', c.per_day_charges ? inr(c.per_day_charges, 2) : ''], ['Type of marketing mail sent', c.marketing_mail_type],
                     ['Payment process', c.payment_process], ['Hard copy courier', c.hard_copy_courier],
                     ['Bill related remarks', c.bill_remarks], ['Visit related remarks', c.visit_remarks],
-                ])}</div>
-            ${can('docs:read') ? `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-label">Lifetime billing</span><span class="dash-stat-value">${inr(billed)}</span></div>
-                <div class="dash-stat"><span class="dash-stat-label">Service tickets</span><span class="dash-stat-value">${tickets.length}</span></div></div>` : ''}
-            <div class="crm-chips">${tabs.map(([key, text]) => `<button type="button" class="filter-chip ${key === tab[0] ? 'active' : ''}" aria-pressed="${key === tab[0]}" data-act="filter" data-id="customerTab:${key}">${esc(text)}</button>`).join('')}</div>
-            ${tab[2]}`);
+                ])}</details>`);
     }
 
     const CONTACT_FIELDS = [

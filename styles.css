@@ -1872,6 +1872,8 @@ select.form-control {
 .crm-wide { grid-column: 1 / -1; }
 .crm-company { max-width: 760px; }
 .crm-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-3) var(--sp-5); margin-top: var(--sp-3); }
+.crm-client { padding: var(--sp-3) var(--sp-4); }
+.crm-client summary { cursor: pointer; font-size: var(--text-sm); font-weight: var(--fw-semibold); }
 .crm-details dt { font-size: var(--text-xs); color: var(--text-tertiary); }
 .crm-details dd { margin: 0; overflow-wrap: anywhere; }
 .crm-log li { padding: var(--sp-2) 0 var(--sp-2) var(--sp-3); border-left: 2px solid var(--brand); margin-bottom: var(--sp-2); }

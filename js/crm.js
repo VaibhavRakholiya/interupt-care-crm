@@ -320,13 +320,13 @@ const Crm = (() => {
                     <td class="crm-mono">${esc(p.phone || '—')}</td><td>${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '—'}</td>
                     ${['marketing_mail', 'for_visit', 'for_bill', 'for_offer', 'chargeable_call'].map((key) => `<td>${esc(p[key] || '—')}</td>`).join('')}
                     <td><div class="crm-actions">${contactLinks(p.phone)}${write ? iconButton('contact-edit', p.id, 'fa-pen', 'Edit contact person') + iconButton('contact-delete', p.id, 'fa-trash', 'Delete contact person') : ''}</div></td></tr>`), 'No contact persons yet')],
-            ['products', `Products (${c.products.length})`, (write ? `<div class="crm-actions">${button('unit-new', 'Add product', { ico: 'fa-plus' })}</div>` : '') +
+            ['products', `UPS (${c.products.length})`, (write ? `<div class="crm-actions">${button('unit-new', 'Add UPS', { ico: 'fa-plus' })}</div>` : '') +
                 (c.products.length ? c.products.map((u) => `<article class="card crm-ticket"><div class="crm-split"><strong>${esc([u.make, u.model].filter(Boolean).join(' '))}</strong>
-                    <div class="crm-actions">${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit product') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete product') : ''}</div></div>
+                    <div class="crm-actions">${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit UPS') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete UPS') : ''}</div></div>
                     ${detailsHtml([['Client name', c.name], ...UNIT_FIELDS.flatMap(([key, text, type]) => {
                         const row = [text, Array.isArray(type) ? type.find(([v]) => v && v === u[key])?.[1] : u[key]];
                         return key === 'batteries_per_bank' ? [row, ['Total batteries', totalBatteries(u)]] : [row];
-                    })])}</article>`).join('') : `<div class="card">${UI.emptyState({ title: 'No products yet' })}</div>`)],
+                    })])}</article>`).join('') : `<div class="card">${UI.emptyState({ title: 'No UPS yet' })}</div>`)],
             can('docs:read') && ['documents', `Quotes & invoices (${docs.length})`, table(['Type', 'Number', 'Date', 'Total', 'Status'], docs.map((d) => `<tr>
                 <td>${label(d.doc_type)}</td><td><a class="crm-mono" href="#documents/${esc(d.id)}/print">${esc(d.number)}</a></td><td>${fmtDate(d.date)}</td>
                 <td class="crm-mono">${inr(d.total)}</td><td>${pill(d.status)}</td></tr>`), 'No documents yet')],
@@ -392,11 +392,11 @@ const Crm = (() => {
     function unitDialog(unitId) {
         const customer = openCustomer();
         openDialog({
-            title: `${unitId ? 'Edit product' : 'New product'} · ${customer.name}`, saveLabel: 'Save product',
+            title: `${unitId ? 'Edit UPS' : 'New UPS'} · ${customer.name}`, saveLabel: 'Save UPS',
             fields: UNIT_FIELDS,
             values: customer.products.find((u) => u.id === unitId) || { battery_banks: 0, batteries_per_bank: 0 },
             after: '<p>Total batteries: <b class="crm-mono" id="crmTotalBatteries"></b></p>',
-            onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'products', unitId, f); UI.toast(unitId ? 'Product updated' : 'Product added', 'success'); },
+            onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'products', unitId, f); UI.toast(unitId ? 'UPS updated' : 'UPS added', 'success'); },
         });
         const { battery_banks, batteries_per_bank } = document.getElementById('crmModalForm').elements;
         const sync = () => { document.getElementById('crmTotalBatteries').textContent = battery_banks.value * batteries_per_bank.value; };
@@ -780,7 +780,7 @@ const Crm = (() => {
         'contact-delete': (id) => deleteCustomerEntry('contacts', id, 'Delete this contact person?'),
         'unit-new':    () => unitDialog(),
         'unit-edit':   (id) => unitDialog(id),
-        'unit-delete': (id) => deleteCustomerEntry('products', id, 'Delete this product from the customer?'),
+        'unit-delete': (id) => deleteCustomerEntry('products', id, 'Delete this UPS from the customer?'),
         'product-new':  () => productDialog(null),
         'product-edit': (id) => productDialog(D.find('products', id)),
         'product-delete': (id) => confirmDelete(`Delete ${D.find('products', id).name}?`, () => D.remove('products', id)),

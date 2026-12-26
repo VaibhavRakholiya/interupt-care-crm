@@ -339,6 +339,11 @@ const Crm = (() => {
         const own = (name) => D.db()[name].filter((r) => r.customer_id === id);
         const docs = own('documents'), tickets = own('tickets'), contracts = own('contracts');
         const write = can('customers:write');
+        const contractTab = (kind, text) => {
+            const rows = contracts.filter((k) => k.kind === kind);
+            return [kind, `${text} (${rows.length})`, table(['Equipment', 'Ends', 'Status'], rows.map((k) => `<tr>
+                <td>${esc(k.product_desc)}</td><td>${fmtDate(k.end_date)}</td><td>${pill(k.state)}</td></tr>`), `No ${text} records`)];
+        };
         const tabs = [
             ['contacts', `Contact persons (${c.contacts.length})`, (write ? `<div class="crm-actions">${button('contact-new', 'Add contact person', { ico: 'fa-plus' })}</div>` : '') +
                 table(['Name', 'Contact number', 'Mail ID', 'Marketing mail', 'For visit', 'For bill', 'For offer', 'Chargeable call', ''], c.contacts.map((p) => `<tr>
@@ -363,8 +368,7 @@ const Crm = (() => {
                 <td class="crm-mono">${inr(d.total)}</td><td>${pill(d.status)}</td></tr>`), 'No documents yet')],
             can('tickets:read') && ['tickets', `Service (${tickets.length})`, table(['Number', 'Issue', 'Logged', 'Status'], tickets.map((t) => `<tr>
                 <td class="crm-mono">${esc(t.number)}</td><td>${esc(t.issue)}</td><td>${fmtDate(t.created_at)}</td><td>${pill(t.status)}</td></tr>`), 'No service tickets')],
-            can('contracts:read') && ['contracts', `Warranty & AMC (${contracts.length})`, table(['Type', 'Equipment', 'Ends', 'Status'], contracts.map((k) => `<tr>
-                <td>${label(k.kind)}</td><td>${esc(k.product_desc)}</td><td>${fmtDate(k.end_date)}</td><td>${pill(k.state)}</td></tr>`), 'No warranty or AMC records')],
+            ...(can('contracts:read') ? [contractTab('warranty', 'Warranty'), contractTab('amc', 'AMC')] : []),
         ].filter(Boolean);
         const tab = tabs.find(([key]) => key === filters.customerTab) || tabs[0];
         const billed = docs.filter((d) => d.doc_type === 'invoice').reduce((a, d) => a + d.total, 0);

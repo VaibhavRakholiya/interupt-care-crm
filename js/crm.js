@@ -124,7 +124,7 @@ const Crm = (() => {
         const id = `crm-f-${key}`, value = values[key] ?? '';
         const attrs = `id="${id}" name="${key}" ${extra.required ? 'required' : ''} ${extra.placeholder ? `placeholder="${esc(extra.placeholder)}"` : ''} ${extra.pattern ? `pattern="${esc(extra.pattern)}"` : ''}`;
         // A saved value that is not in the list stays selectable, so saving the form never replaces it.
-        const control = Array.isArray(type) ? selectHtml(attrs, !value || type.some(([v]) => v === value) ? type : [...type, [value, value]], value)
+        const control = Array.isArray(type) ? selectHtml(attrs, !value || type.some(([v]) => v === String(value)) ? type : [...type, [value, value]], value)
             : type === 'textarea' ? `<textarea class="form-control" rows="2" ${attrs}>${esc(value)}</textarea>`
             : `<input class="form-control" type="${type}" ${type === 'number' ? `min="${extra.min ?? 0}" step="any"` : ''} ${attrs} value="${esc(value)}">`;
         return `<div class="form-group ${extra.wide ? 'crm-wide' : ''}">
@@ -415,14 +415,19 @@ const Crm = (() => {
         '062', '056', '33', '5.08', '35', '5.11', '005', '6.08', '001', '006', '7.08', '204', '076', '320', '1031', '008', 'V.3.50-3.65', 'V.3.5.6-3.6.1', '104'];
     const BATTERY_TYPES = ['SMF', 'Ni-Cd'];
     const BATTERY_MAKES = ['Exide', 'Quanta', 'HBL'];
+    const BATTERY_AH = ['NA', '7 AH', '9 AH', '10 AH', '12 AH', '18 AH', '26 AH', '30 AH', '42 AH', '45 AH', '50 AH', '65 AH', '69 AH', '75 AH', '76 AH',
+        '80 AH', '84 AH', '94 AH', '100 AH', '110 AH', '120 AH', '130 AH', '150 AH', '160 AH', '180 AH', '200 AH', '230 AH', '245 AH', '265 AH', '353 AH'];
+    const BATTERY_BANKS = ['1', '2', '3', '4'];
+    const BATTERIES_PER_BANK = ['3', '6', '8', '10', '16', '20', '25', '26', '28', '29', '30', '31', '32', '34', '36', '38', '40', '41', '42', '44', '46',
+        '50', '89', '93', '96', '165', '180', '277'];
     // Equipment installed at the customer's site, unlike the stock catalogue under Products & Stock.
     const UNIT_FIELDS = [
         ['make', 'Make', choices(UPS_MAKES), { required: true }], ['model', 'Model', choices(UPS_MODELS)],
         ['rating_kva', 'Rating (kVA)', choices(UPS_RATINGS)], ['configuration', 'Conf.', choices(UPS_CONFIGURATIONS)],
         ['serial_no', 'Sr. no.'], ['location', 'UPS location'], ['ups_under', 'UPS under', choices(UPS_UNDER)], ['charger', 'Chg', choices(CHARGER_VERSIONS)],
         ['sys_sc_cpu1', 'Sys SC CPU1', choices(SYS_VERSIONS)], ['prc_cpu2', 'PRC CPU2', choices(PRC_VERSIONS)], ['ui', 'UI', choices(UI_VERSIONS)],
-        ['battery_type', 'Batt. type', choices(BATTERY_TYPES)], ['battery_make', 'Batt. make', choices(BATTERY_MAKES)], ['battery_ah', 'AH rating'],
-        ['battery_banks', 'No. of banks', 'number'], ['batteries_per_bank', 'Batt. in 1 bank', 'number'], ['battery_code', 'Battery code'],
+        ['battery_type', 'Batt. type', choices(BATTERY_TYPES)], ['battery_make', 'Batt. make', choices(BATTERY_MAKES)], ['battery_ah', 'AH rating', choices(BATTERY_AH)],
+        ['battery_banks', 'No. of banks', choices(BATTERY_BANKS)], ['batteries_per_bank', 'Batt. in 1 bank', choices(BATTERIES_PER_BANK)], ['battery_code', 'Battery code'],
         ['expire_year', 'Expire year', 'text', { pattern: '[0-9]{4}', placeholder: 'e.g. 2028' }],
         ['expire_month', 'Expire month', [['', 'Not set'], ...MONTHS.map((name, i) => [String(i + 1), name])]],
     ];
@@ -451,7 +456,7 @@ const Crm = (() => {
         openDialog({
             title: `${unitId ? 'Edit UPS' : 'New UPS'} · ${customer.name}`, saveLabel: 'Save UPS',
             fields: UNIT_FIELDS,
-            values: customer.products.find((u) => u.id === unitId) || { battery_banks: 0, batteries_per_bank: 0 },
+            values: customer.products.find((u) => u.id === unitId) || {},
             after: '<p>Total batteries: <b class="crm-mono" id="crmTotalBatteries"></b></p>',
             onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'products', unitId, f); UI.toast(unitId ? 'UPS updated' : 'UPS added', 'success'); },
         });

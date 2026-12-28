@@ -355,7 +355,7 @@ const Crm = (() => {
                 (c.products.length ? c.products.map((u) => `<article class="card crm-ticket"><div class="crm-split"><strong>${esc([u.make, u.model].filter(Boolean).join(' '))}</strong>
                     <div class="crm-actions">${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit UPS') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete UPS') : ''}</div></div>
                     ${detailsHtml([['Client name', c.name], ...UNIT_FIELDS.flatMap(([key, text, type]) => {
-                        const row = [text, Array.isArray(type) ? type.find(([v]) => v && v === u[key])?.[1] : u[key]];
+                        const row = [text, (Array.isArray(type) && type.find(([v]) => v && v === u[key])?.[1]) || u[key]];
                         return key === 'batteries_per_bank' ? [row, ['Total batteries', totalBatteries(u)]] : [row];
                     })])}</article>`).join('') : `<div class="card">${UI.emptyState({ title: 'No UPS yet' })}</div>`)],
             ['components', `UPS components (${c.components.length})`, (write ? `<div class="crm-actions">${button('component-new', 'Add UPS component', { ico: 'fa-plus' })}</div>` : '') +
@@ -399,12 +399,29 @@ const Crm = (() => {
     ];
 
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const UPS_MAKES = ['Hitachi', 'Schneider', 'Emerson', 'Rielio', 'Numeric', 'ABB', 'Fuzi', 'Vertiv', 'Eton', 'DB Power', 'APC', 'Prostram', 'TMEIC',
+        'Consul Neowatt', 'Sudhir', 'UTL'];
+    const UPS_MODELS = ['I4', 'I4ET', 'I4+T', 'I4+D', 'I6S', 'I6M', 'I6ET', 'I6E', 'KVX1', 'DC UPS', 'HPI33', '11T', 'Libert NX', 'SuperD', 'Power Bank',
+        'GXTMT+', 'Hipuls D', 'EXM', 'MST', '9395', '93E', 'LN3300', 'Easy 3S', 'Galaxy 5500', 'Infiniti', 'HP max', 'S410', 'DXRT15KS', '9E6KS', 'KUXI',
+        'HS11', 'Pelican3000', 'KEOR-T', 'HPE33', 'Falcon X7'];
+    const UPS_RATINGS = ['600VA', '1000VA', '1', '2', '2.5', '3', '4', '5', '6', '7.5', '8', '10', '12', '15', '18', '20', '25', '30', '35', '40', '50', '55',
+        '60', '70', '75', '80', '90', '100', '120', '130', '150', '160', '200', '250', '300', '400', '500', '600', '800'];
+    const UPS_CONFIGURATIONS = ['NA', 'SA', 'PR', 'HR', 'TR'];
+    const UPS_UNDER = ['ICS AMC', 'Other AMC', 'ICS Chargeable', 'Other Chargeable', 'Off Condition', 'Sold', 'Office', 'Warranty', 'Ready For Sale'];
+    const CHARGER_VERSIONS = ['NA', '030', '031', '106', '108', '112', '130', '131', '139', '237', '246', '154', '3.5.7', '3.5.6'];
+    const SYS_VERSIONS = ['NA', '020', '014', '607', '609', '610', '611', '614', '013', '605', '604', '503', '924', '208', '207', '010', '104', '927'];
+    const PRC_VERSIONS = ['NA', '020', '005', '207', '010', '105'];
+    const UI_VERSIONS = ['NA', '018', '022', '326', '014', '116', '004', '002', '1022', '107', '013', '102', '308', '061', '059', '058', '074', '079', '1306',
+        '062', '056', '33', '5.08', '35', '5.11', '005', '6.08', '001', '006', '7.08', '204', '076', '320', '1031', '008', 'V.3.50-3.65', 'V.3.5.6-3.6.1', '104'];
+    const BATTERY_TYPES = ['SMF', 'Ni-Cd'];
+    const BATTERY_MAKES = ['Exide', 'Quanta', 'HBL'];
     // Equipment installed at the customer's site, unlike the stock catalogue under Products & Stock.
     const UNIT_FIELDS = [
-        ['make', 'Make', 'text', { required: true }], ['model', 'Model'], ['rating_kva', 'Rating (kVA)'], ['configuration', 'Conf.'],
-        ['serial_no', 'Sr. no.'], ['location', 'UPS location'], ['ups_under', 'UPS under'], ['charger', 'Chg'],
-        ['sys_sc_cpu1', 'Sys SC CPU1'], ['prc_cpu2', 'PRC CPU2'], ['ui', 'UI'],
-        ['battery_type', 'Batt. type'], ['battery_make', 'Batt. make'], ['battery_ah', 'AH rating'],
+        ['make', 'Make', choices(UPS_MAKES), { required: true }], ['model', 'Model', choices(UPS_MODELS)],
+        ['rating_kva', 'Rating (kVA)', choices(UPS_RATINGS)], ['configuration', 'Conf.', choices(UPS_CONFIGURATIONS)],
+        ['serial_no', 'Sr. no.'], ['location', 'UPS location'], ['ups_under', 'UPS under', choices(UPS_UNDER)], ['charger', 'Chg', choices(CHARGER_VERSIONS)],
+        ['sys_sc_cpu1', 'Sys SC CPU1', choices(SYS_VERSIONS)], ['prc_cpu2', 'PRC CPU2', choices(PRC_VERSIONS)], ['ui', 'UI', choices(UI_VERSIONS)],
+        ['battery_type', 'Batt. type', choices(BATTERY_TYPES)], ['battery_make', 'Batt. make', choices(BATTERY_MAKES)], ['battery_ah', 'AH rating'],
         ['battery_banks', 'No. of banks', 'number'], ['batteries_per_bank', 'Batt. in 1 bank', 'number'], ['battery_code', 'Battery code'],
         ['expire_year', 'Expire year', 'text', { pattern: '[0-9]{4}', placeholder: 'e.g. 2028' }],
         ['expire_month', 'Expire month', [['', 'Not set'], ...MONTHS.map((name, i) => [String(i + 1), name])]],

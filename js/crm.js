@@ -46,6 +46,8 @@ const Crm = (() => {
 
     const filters = { customer: 'all', newClientService: 'all', product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', customerTab: 'contacts' };
     const search  = { customers: '', products: '' };
+    const CUSTOMERS_PER_PAGE = 25;
+    let _customersPage = 1;
     let _draft = null;       // quotation / invoice being edited: { hash, ... }
     let _unitPanel = '';     // open panel under a UPS row: "detail:<UPS id>" or "component:<UPS id>"
     let _formHash = null;    // route whose unsaved form is on screen and must not be repainted
@@ -324,13 +326,21 @@ const Crm = (() => {
         const isNew = filters.customer === 'New Client';
         const rows = D.db().customers.filter((c) => (filters.customer === 'all' || c.client_type === filters.customer) &&
             (!isNew || filters.newClientService === 'all' || c.service_taken === filters.newClientService) && matches(c, ['name', 'city', 'client_type'], search.customers));
+        const pages = Math.max(1, Math.ceil(rows.length / CUSTOMERS_PER_PAGE));
+        _customersPage = Math.min(_customersPage, pages);       // deleting the last row of the last page steps back
+        const start = (_customersPage - 1) * CUSTOMERS_PER_PAGE;
         return page(header('Directory', 'Customers', "Everyone you've sold to or serviced.",
             can('customers:write') ? button('customer-new', 'New customer', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
             `<div class="crm-split">${chips('customer', ['all', ...CLIENT_TYPES])}${searchBox('customers', 'Search name, city, type…')}</div>` +
             (isNew ? chips('newClientService', ['all', 'Other AMC', 'Other Chargeable']) : '') +
-            table(['Client name', 'City', 'State', 'Type of client', 'Services taken by client'], rows.map((c) => `<tr>
+            table(['Client name', 'City', 'State', 'Type of client', 'Services taken by client'], rows.slice(start, start + CUSTOMERS_PER_PAGE).map((c) => `<tr>
                 <td><a href="#customers/${esc(c.id)}"><strong>${esc(c.name)}</strong></a></td>
-                ${['city', 'state', 'client_type', 'service_taken'].map((key) => `<td>${esc(c[key] || '—')}</td>`).join('')}</tr>`), 'No customers found'));
+                ${['city', 'state', 'client_type', 'service_taken'].map((key) => `<td>${esc(c[key] || '—')}</td>`).join('')}</tr>`), 'No customers found') +
+            (pages > 1 ? `<nav class="crm-split" aria-label="Customer pages">
+                <span class="text-sm text-muted" role="status">${start + 1}–${Math.min(start + CUSTOMERS_PER_PAGE, rows.length)} of ${rows.length} customers</span>
+                <div class="crm-actions">${button('customers-page', 'Previous', { id: _customersPage - 1, ico: 'fa-chevron-left', disabled: _customersPage === 1 })}
+                    <span class="text-sm">Page ${_customersPage} of ${pages}</span>
+                    ${button('customers-page', 'Next', { id: _customersPage + 1, ico: 'fa-chevron-right', disabled: _customersPage === pages })}</div></nav>` : ''));
     }
 
     function unitDetailHtml(c, u) {
@@ -859,7 +869,8 @@ const Crm = (() => {
     }
 
     const ACTIONS = {
-        'filter': (id) => { const [name, value] = id.split(':'); filters[name] = value; paint(); },
+        'filter': (id) => { const [name, value] = id.split(':'); filters[name] = value; if (name === 'customer' || name === 'newClientService') _customersPage = 1; paint(); },
+        'customers-page': (n) => { _customersPage = Number(n); paint(); view().scrollTop = 0; },
         'retry':  () => render(),
         'print':  () => window.print(),
         'lead-new':  () => leadDialog(null),
@@ -983,6 +994,7 @@ const Crm = (() => {
             const name = el.dataset.search;
             if (!name) return;
             search[name] = el.value;
+            if (name === 'customers') _customersPage = 1;
             const caret = el.selectionStart;
             paint();
             const box = root.querySelector(`[data-search="${name}"]`);

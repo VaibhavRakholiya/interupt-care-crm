@@ -371,16 +371,13 @@ const Crm = (() => {
             ...(can('contracts:read') ? [contractTab('warranty', 'Warranty'), contractTab('amc', 'AMC')] : []),
         ].filter(Boolean);
         const tab = tabs.find(([key]) => key === filters.customerTab) || tabs[0];
-        const billed = docs.filter((d) => d.doc_type === 'invoice').reduce((a, d) => a + d.total, 0);
 
         return page(header('Customer', c.name, c.gstin ? `GSTIN ${c.gstin}` : '',
-            back + contactLinks(D.customerPhone(c), { labels: true }) +
+            back +
             (can('docs:write') ? link(`quotations/new?customer=${c.id}`, 'Quote', { ico: 'fa-file-signature', cls: 'btn btn-primary btn-sm' }) : '') +
             (can('tickets:manage') ? link(`tickets/new?customer=${c.id}`, 'Service call', { ico: 'fa-screwdriver-wrench' }) : '') +
             (write ? button('customer-edit', 'Edit', { id, ico: 'fa-pen' }) : '') +
             (can('customers:delete') ? iconButton('customer-delete', id, 'fa-trash', 'Delete customer') : '')), `
-            ${can('docs:read') ? `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-label">Lifetime billing</span><span class="dash-stat-value">${inr(billed)}</span></div>
-                <div class="dash-stat"><span class="dash-stat-label">Service tickets</span><span class="dash-stat-value">${tickets.length}</span></div></div>` : ''}
             <div class="crm-chips">${tabs.map(([key, text]) => `<button type="button" class="filter-chip ${key === tab[0] ? 'active' : ''}" aria-pressed="${key === tab[0]}" data-act="filter" data-id="customerTab:${key}">${esc(text)}</button>`).join('')}</div>
             ${tab[2]}
             <details class="card crm-client"><summary>Client details</summary>

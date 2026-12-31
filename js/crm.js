@@ -47,6 +47,7 @@ const Crm = (() => {
     const filters = { customer: 'all', newClientService: 'all', product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', customerTab: 'contacts' };
     const search  = { customers: '', products: '' };
     let _draft = null;       // quotation / invoice being edited: { hash, ... }
+    let _unitPanel = '';     // open panel under a UPS row: "detail:<UPS id>" or "component:<UPS id>"
     let _formHash = null;    // route whose unsaved form is on screen and must not be repainted
 
     // ── Markup helpers ────────────────────────────────────
@@ -70,9 +71,9 @@ const Crm = (() => {
     const waLink  = (phone, text = '') => `https://wa.me/91${phone.replace(/\D/g, '').slice(-10)}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 
     /** `act` names a handler in ACTIONS. */
-    function button(act, text, { id = '', ico = '', cls = 'btn-secondary btn-sm', title = '', disabled = false } = {}) {
+    function button(act, text, { id = '', ico = '', cls = 'btn-secondary btn-sm', title = '', disabled = false, expanded } = {}) {
         return `<button type="button" class="btn ${cls}" data-act="${act}" data-id="${esc(id)}"
-            ${title ? `title="${esc(title)}" aria-label="${esc(title)}"` : ''} ${disabled ? 'disabled' : ''}>${ico ? icon(ico) : ''}${esc(text)}</button>`;
+            ${title ? `title="${esc(title)}" aria-label="${esc(title)}"` : ''} ${disabled ? 'disabled' : ''} ${expanded === undefined ? '' : `aria-expanded="${expanded}"`}>${ico ? icon(ico) : ''}${esc(text)}</button>`;
     }
     const iconButton = (act, id, ico, title) => button(act, '', { id, ico, title, cls: 'btn-ghost btn-icon btn-sm' });
 
@@ -332,6 +333,34 @@ const Crm = (() => {
                 ${['city', 'state', 'client_type', 'service_taken'].map((key) => `<td>${esc(c[key] || '—')}</td>`).join('')}</tr>`), 'No customers found'));
     }
 
+    function unitDetailHtml(c, u) {
+        return detailsHtml([['Client name', c.name], ...UNIT_FIELDS.flatMap(([key, text, type]) => {
+            const row = [text, (Array.isArray(type) && type.find(([v]) => v && v === u[key])?.[1]) || u[key]];
+            return key === 'batteries_per_bank' ? [row, ['Total batteries', totalBatteries(u)]] : [row];
+        })]);
+    }
+
+    /** Components of one UPS. Those without an existing UPS are listed under every UPS, so they stay reachable. */
+    function unitComponentsHtml(c, u) {
+        const linked = (p) => c.products.some((unit) => unit.id === p.unit_id);
+        return table(['Component', 'Make', 'Model', 'Sr. no.', 'Quantity', 'Remarks'], c.components.filter((p) => p.unit_id === u.id || !linked(p)).map((p) => `<tr>
+            <td><strong>${esc(p.name)}</strong>${linked(p) ? '' : '<small>Not linked to a UPS</small>'}</td><td>${esc(p.make || '—')}</td><td>${esc(p.model || '—')}</td>
+            <td class="crm-mono">${esc(p.serial_no || '—')}</td><td class="crm-mono">${esc(p.quantity)}</td><td class="crm-pre">${esc(p.remarks || '—')}</td></tr>`), 'No UPS components yet');
+    }
+
+    function unitRowHtml(c, u, write) {
+        const panels = { detail: unitDetailHtml, component: unitComponentsHtml };
+        const open = Object.keys(panels).find((kind) => _unitPanel === `${kind}:${u.id}`);
+        const toggle = (kind, text) => button('unit-panel', text, { id: `${kind}:${u.id}`, expanded: open === kind });
+        return `<tr>
+            <td><strong>${esc(u.make)}</strong><small>${esc(u.model)}</small></td>
+            <td class="crm-mono">${esc(u.rating_kva || '—')}</td><td>${esc(u.configuration || '—')}</td><td class="crm-mono">${esc(u.serial_no || '—')}</td>
+            <td>${esc(u.location || '—')}</td><td>${esc(u.ups_under || '—')}</td>
+            <td><div class="crm-actions">${toggle('detail', 'UPS Detail')}${toggle('component', 'UPS Component')}
+                ${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit UPS') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete UPS') : ''}</div></td></tr>
+            ${open ? `<tr><td colspan="7">${panels[open](c, u)}</td></tr>` : ''}`;
+    }
+
     function customerPage(id) {
         const c = D.find('customers', id);
         const back = link('customers', 'Customers', { ico: 'fa-arrow-left', cls: 'btn btn-ghost btn-sm' });
@@ -352,11 +381,7 @@ const Crm = (() => {
                     ${['marketing_mail', 'for_visit', 'for_bill', 'for_offer', 'chargeable_call'].map((key) => `<td>${esc(p[key] || '—')}</td>`).join('')}
                     <td><div class="crm-actions">${contactLinks(p.phone)}${write ? iconButton('contact-edit', p.id, 'fa-pen', 'Edit contact person') + iconButton('contact-delete', p.id, 'fa-trash', 'Delete contact person') : ''}</div></td></tr>`), 'No contact persons yet')],
             ['products', `UPS (${c.products.length})`, (write ? `<div class="crm-actions">${button('unit-new', 'Add UPS', { ico: 'fa-plus' })}</div>` : '') +
-                table(['Make', 'Rating (kVA)', 'Conf.', 'Sr. no.', 'UPS location', 'UPS under', ''], c.products.map((u) => `<tr>
-                    <td><strong>${esc(u.make)}</strong><small>${esc(u.model)}</small></td>
-                    <td class="crm-mono">${esc(u.rating_kva || '—')}</td><td>${esc(u.configuration || '—')}</td><td class="crm-mono">${esc(u.serial_no || '—')}</td>
-                    <td>${esc(u.location || '—')}</td><td>${esc(u.ups_under || '—')}</td>
-                    <td><div class="crm-actions">${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit UPS') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete UPS') : ''}</div></td></tr>`), 'No UPS yet')],
+                table(['Make', 'Rating (kVA)', 'Conf.', 'Sr. no.', 'UPS location', 'UPS under', ''], c.products.map((u) => unitRowHtml(c, u, write)), 'No UPS yet')],
             ['components', `UPS components (${c.components.length})`, (write ? `<div class="crm-actions">${button('component-new', 'Add UPS component', { ico: 'fa-plus' })}</div>` : '') +
                 table(['Component', 'Make', 'Model', 'Sr. no.', 'Quantity', 'Remarks', ''], c.components.map((p) => `<tr>
                     <td><strong>${esc(p.name)}</strong></td><td>${esc(p.make || '—')}</td><td>${esc(p.model || '—')}</td>
@@ -851,6 +876,7 @@ const Crm = (() => {
         'contact-new':    () => contactDialog(),
         'contact-edit':   (id) => contactDialog(id),
         'contact-delete': (id) => deleteCustomerEntry('contacts', id, 'Delete this contact person?'),
+        'unit-panel':  (id) => { _unitPanel = _unitPanel === id ? '' : id; paint(); },
         'unit-new':    () => unitDialog(),
         'unit-edit':   (id) => unitDialog(id),
         'unit-delete': (id) => deleteCustomerEntry('products', id, 'Delete this UPS from the customer?'),

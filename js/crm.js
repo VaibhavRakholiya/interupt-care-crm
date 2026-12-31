@@ -395,8 +395,7 @@ const Crm = (() => {
                     <td class="crm-mono">${esc(p.phone || '—')}</td><td>${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '—'}</td>
                     ${['marketing_mail', 'for_visit', 'for_bill', 'for_offer', 'chargeable_call'].map((key) => `<td>${esc(p[key] || '—')}</td>`).join('')}
                     <td><div class="crm-actions">${contactLinks(p.phone)}${write ? iconButton('contact-edit', p.id, 'fa-pen', 'Edit contact person') + iconButton('contact-delete', p.id, 'fa-trash', 'Delete contact person') : ''}</div></td></tr>`), 'No contact persons yet')],
-            ['products', `UPS (${c.products.length})`, (write ? `<div class="crm-actions">${button('unit-new', 'Add UPS', { ico: 'fa-plus' })}</div>` : '') +
-                chips('unit', Object.keys(UNIT_FILTERS), (v) => UNIT_FILTERS[v]) +
+            ['products', `UPS (${c.products.length})`, `<div class="crm-split">${chips('unit', Object.keys(UNIT_FILTERS), (v) => UNIT_FILTERS[v])}${write ? button('unit-new', 'Add UPS', { ico: 'fa-plus' }) : ''}</div>` +
                 table(['Make', 'Rating (kVA)', 'Conf.', 'Sr. no.', 'UPS location', 'UPS under', ''], units.map((u) => unitRowHtml(c, u, write)), c.products.length ? 'No UPS found' : 'No UPS yet')],
             can('docs:read') && ['documents', `Quotes & invoices (${docs.length})`, table(['Type', 'Number', 'Date', 'Total', 'Status'], docs.map((d) => `<tr>
                 <td>${label(d.doc_type)}</td><td><a class="crm-mono" href="#documents/${esc(d.id)}/print">${esc(d.number)}</a></td><td>${fmtDate(d.date)}</td>

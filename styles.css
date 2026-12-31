@@ -1823,6 +1823,7 @@ select.form-control {
 .crm-ok { color: var(--status-done); font-size: var(--text-xs); }
 .crm-pre { white-space: pre-line; }
 .crm-split { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.crm-split > .btn:last-child { margin-left: auto; }
 .crm-chips, .crm-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .crm-actions .form-control { flex: 1; width: auto; min-width: 0; }
 .crm-search { max-width: 340px; }

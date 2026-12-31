@@ -382,11 +382,6 @@ const Crm = (() => {
                     <td><div class="crm-actions">${contactLinks(p.phone)}${write ? iconButton('contact-edit', p.id, 'fa-pen', 'Edit contact person') + iconButton('contact-delete', p.id, 'fa-trash', 'Delete contact person') : ''}</div></td></tr>`), 'No contact persons yet')],
             ['products', `UPS (${c.products.length})`, (write ? `<div class="crm-actions">${button('unit-new', 'Add UPS', { ico: 'fa-plus' })}</div>` : '') +
                 table(['Make', 'Rating (kVA)', 'Conf.', 'Sr. no.', 'UPS location', 'UPS under', ''], c.products.map((u) => unitRowHtml(c, u, write)), 'No UPS yet')],
-            ['components', `UPS components (${c.components.length})`, (write ? `<div class="crm-actions">${button('component-new', 'Add UPS component', { ico: 'fa-plus' })}</div>` : '') +
-                table(['Component', 'Make', 'Model', 'Sr. no.', 'Quantity', 'Remarks', ''], c.components.map((p) => `<tr>
-                    <td><strong>${esc(p.name)}</strong></td><td>${esc(p.make || '—')}</td><td>${esc(p.model || '—')}</td>
-                    <td class="crm-mono">${esc(p.serial_no || '—')}</td><td class="crm-mono">${esc(p.quantity)}</td><td class="crm-pre">${esc(p.remarks || '—')}</td>
-                    <td><div class="crm-actions">${write ? iconButton('component-edit', p.id, 'fa-pen', 'Edit UPS component') + iconButton('component-delete', p.id, 'fa-trash', 'Delete UPS component') : ''}</div></td></tr>`), 'No UPS components yet')],
             can('docs:read') && ['documents', `Quotes & invoices (${docs.length})`, table(['Type', 'Number', 'Date', 'Total', 'Status'], docs.map((d) => `<tr>
                 <td>${label(d.doc_type)}</td><td><a class="crm-mono" href="#documents/${esc(d.id)}/print">${esc(d.number)}</a></td><td>${fmtDate(d.date)}</td>
                 <td class="crm-mono">${inr(d.total)}</td><td>${pill(d.status)}</td></tr>`), 'No documents yet')],

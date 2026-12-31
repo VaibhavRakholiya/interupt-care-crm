@@ -344,9 +344,9 @@ const Crm = (() => {
     function unitComponentsHtml(c, u, write) {
         const linked = (p) => c.products.some((unit) => unit.id === p.unit_id);
         return (write ? `<div class="crm-actions">${button('component-new', 'Add UPS component', { ico: 'fa-plus' })}</div>` : '') +
-            table(['Component', 'Make', 'Model', 'Sr. no.', 'Quantity', 'Remarks', ''], c.components.filter((p) => p.unit_id === u.id || !linked(p)).map((p) => `<tr>
+            table(['Material name', 'Make', 'Model', 'Quantity', 'Remark', ''], c.components.filter((p) => p.unit_id === u.id || !linked(p)).map((p) => `<tr>
             <td><strong>${esc(p.name)}</strong>${linked(p) ? '' : '<small>Not linked to a UPS</small>'}</td><td>${esc(p.make || '—')}</td><td>${esc(p.model || '—')}</td>
-            <td class="crm-mono">${esc(p.serial_no || '—')}</td><td class="crm-mono">${esc(p.quantity)}</td><td class="crm-pre">${esc(p.remarks || '—')}</td>
+            <td class="crm-mono">${esc(p.quantity)}</td><td class="crm-pre">${esc(p.remarks || '—')}</td>
             <td><div class="crm-actions">${write ? iconButton('component-edit', p.id, 'fa-pen', 'Edit UPS component') + iconButton('component-delete', p.id, 'fa-trash', 'Delete UPS component') : ''}</div></td></tr>`), 'No UPS components yet');
     }
 
@@ -452,8 +452,8 @@ const Crm = (() => {
     const totalBatteries = (u) => u.battery_banks * u.batteries_per_bank;
 
     const COMPONENT_FIELDS = [
-        ['name', 'Component name', 'text', { required: true, wide: true, placeholder: 'e.g. Fan, PCB, Capacitor' }], ['make', 'Make'], ['model', 'Model'],
-        ['serial_no', 'Sr. no.'], ['quantity', 'Quantity', 'number'], ['remarks', 'Remarks', 'textarea', { wide: true }],
+        ['name', 'Material name', 'text', { required: true, wide: true, placeholder: 'e.g. Fan, PCB, Capacitor' }], ['make', 'Make'], ['model', 'Model'],
+        ['quantity', 'Quantity', 'number'], ['remarks', 'Remark', 'textarea', { wide: true }],
     ];
 
     /** The customer whose page is open. */

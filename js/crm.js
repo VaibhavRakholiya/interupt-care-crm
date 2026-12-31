@@ -46,7 +46,8 @@ const Crm = (() => {
 
     const filters = { customer: 'all', newClientService: 'all', product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', customerTab: 'contacts' };
     const search  = { customers: '', products: '' };
-    const CUSTOMERS_PER_PAGE = 25;
+    const PAGE_SIZES = [10, 25, 50, 100];
+    let _customersPerPage = 25;
     let _customersPage = 1;
     let _draft = null;       // quotation / invoice being edited: { hash, ... }
     let _unitPanel = '';     // open panel under a UPS row: "detail:<UPS id>" or "component:<UPS id>"
@@ -326,18 +327,19 @@ const Crm = (() => {
         const isNew = filters.customer === 'New Client';
         const rows = D.db().customers.filter((c) => (filters.customer === 'all' || c.client_type === filters.customer) &&
             (!isNew || filters.newClientService === 'all' || c.service_taken === filters.newClientService) && matches(c, ['name', 'city', 'client_type'], search.customers));
-        const pages = Math.max(1, Math.ceil(rows.length / CUSTOMERS_PER_PAGE));
+        const pages = Math.max(1, Math.ceil(rows.length / _customersPerPage));
         _customersPage = Math.min(_customersPage, pages);       // deleting the last row of the last page steps back
-        const start = (_customersPage - 1) * CUSTOMERS_PER_PAGE;
+        const start = (_customersPage - 1) * _customersPerPage;
         return page(header('Directory', 'Customers', "Everyone you've sold to or serviced.",
             can('customers:write') ? button('customer-new', 'New customer', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
             `<div class="crm-split">${chips('customer', ['all', ...CLIENT_TYPES])}${searchBox('customers', 'Search name, city, type…')}</div>` +
             (isNew ? chips('newClientService', ['all', 'Other AMC', 'Other Chargeable']) : '') +
-            table(['Client name', 'City', 'State', 'Type of client', 'Services taken by client'], rows.slice(start, start + CUSTOMERS_PER_PAGE).map((c) => `<tr>
+            table(['Client name', 'City', 'State', 'Type of client', 'Services taken by client'], rows.slice(start, start + _customersPerPage).map((c) => `<tr>
                 <td><a href="#customers/${esc(c.id)}"><strong>${esc(c.name)}</strong></a></td>
                 ${['city', 'state', 'client_type', 'service_taken'].map((key) => `<td>${esc(c[key] || '—')}</td>`).join('')}</tr>`), 'No customers found') +
-            (pages > 1 ? `<nav class="crm-split" aria-label="Customer pages">
-                <span class="text-sm text-muted" role="status">${start + 1}–${Math.min(start + CUSTOMERS_PER_PAGE, rows.length)} of ${rows.length} customers</span>
+            (rows.length > PAGE_SIZES[0] ? `<nav class="crm-split" aria-label="Customer pages">
+                <span class="text-sm text-muted" role="status">${start + 1}–${Math.min(start + _customersPerPage, rows.length)} of ${rows.length} customers</span>
+                <label class="crm-actions text-sm">Rows per page ${selectHtml('data-change="customers-per-page"', PAGE_SIZES.map((n) => [n, n]), _customersPerPage)}</label>
                 <div class="crm-actions">${button('customers-page', 'Previous', { id: _customersPage - 1, ico: 'fa-chevron-left', disabled: _customersPage === 1 })}
                     <span class="text-sm">Page ${_customersPage} of ${pages}</span>
                     ${button('customers-page', 'Next', { id: _customersPage + 1, ico: 'fa-chevron-right', disabled: _customersPage === pages })}</div></nav>` : ''));
@@ -920,6 +922,7 @@ const Crm = (() => {
     };
 
     const CHANGES = {
+        'customers-per-page': (_, n) => { _customersPerPage = Number(n); _customersPage = 1; },
         'lead-stage':   async (id, status) => { await D.save('leads', id, { status }); UI.toast(`Moved to ${label(status)}`, 'success'); },
         'quote-status': async (id, status) => { await D.save('documents', id, { status }); UI.toast('Status updated', 'success'); },
         'role':         async (id, role) => { const u = await D.setRole(id, role); UI.toast(`${u.name || u.email} is now ${label(role)}`, 'success'); },

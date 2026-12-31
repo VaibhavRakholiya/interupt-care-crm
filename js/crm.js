@@ -352,12 +352,11 @@ const Crm = (() => {
                     ${['marketing_mail', 'for_visit', 'for_bill', 'for_offer', 'chargeable_call'].map((key) => `<td>${esc(p[key] || '—')}</td>`).join('')}
                     <td><div class="crm-actions">${contactLinks(p.phone)}${write ? iconButton('contact-edit', p.id, 'fa-pen', 'Edit contact person') + iconButton('contact-delete', p.id, 'fa-trash', 'Delete contact person') : ''}</div></td></tr>`), 'No contact persons yet')],
             ['products', `UPS (${c.products.length})`, (write ? `<div class="crm-actions">${button('unit-new', 'Add UPS', { ico: 'fa-plus' })}</div>` : '') +
-                (c.products.length ? c.products.map((u) => `<article class="card crm-ticket"><div class="crm-split"><strong>${esc([u.make, u.model].filter(Boolean).join(' '))}</strong>
-                    <div class="crm-actions">${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit UPS') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete UPS') : ''}</div></div>
-                    ${detailsHtml([['Client name', c.name], ...UNIT_FIELDS.flatMap(([key, text, type]) => {
-                        const row = [text, (Array.isArray(type) && type.find(([v]) => v && v === u[key])?.[1]) || u[key]];
-                        return key === 'batteries_per_bank' ? [row, ['Total batteries', totalBatteries(u)]] : [row];
-                    })])}</article>`).join('') : `<div class="card">${UI.emptyState({ title: 'No UPS yet' })}</div>`)],
+                table(['Make', 'Rating (kVA)', 'Conf.', 'Sr. no.', 'UPS location', 'UPS under', ''], c.products.map((u) => `<tr>
+                    <td><strong>${esc(u.make)}</strong><small>${esc(u.model)}</small></td>
+                    <td class="crm-mono">${esc(u.rating_kva || '—')}</td><td>${esc(u.configuration || '—')}</td><td class="crm-mono">${esc(u.serial_no || '—')}</td>
+                    <td>${esc(u.location || '—')}</td><td>${esc(u.ups_under || '—')}</td>
+                    <td><div class="crm-actions">${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit UPS') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete UPS') : ''}</div></td></tr>`), 'No UPS yet')],
             ['components', `UPS components (${c.components.length})`, (write ? `<div class="crm-actions">${button('component-new', 'Add UPS component', { ico: 'fa-plus' })}</div>` : '') +
                 table(['Component', 'Make', 'Model', 'Sr. no.', 'Quantity', 'Remarks', ''], c.components.map((p) => `<tr>
                     <td><strong>${esc(p.name)}</strong></td><td>${esc(p.make || '—')}</td><td>${esc(p.model || '—')}</td>

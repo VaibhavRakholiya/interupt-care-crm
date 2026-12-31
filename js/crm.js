@@ -339,8 +339,8 @@ const Crm = (() => {
                 ${['city', 'state', 'client_type', 'service_taken'].map((key) => `<td>${esc(c[key] || '—')}</td>`).join('')}</tr>`), 'No customers found') +
             (rows.length > PAGE_SIZES[0] ? `<nav class="crm-split" aria-label="Customer pages">
                 <span class="text-sm text-muted" role="status">${start + 1}–${Math.min(start + _customersPerPage, rows.length)} of ${rows.length} customers</span>
-                <label class="crm-actions text-sm">Rows per page ${selectHtml('data-change="customers-per-page"', PAGE_SIZES.map((n) => [n, n]), _customersPerPage)}</label>
-                <div class="crm-actions">${button('customers-page', 'Previous', { id: _customersPage - 1, ico: 'fa-chevron-left', disabled: _customersPage === 1 })}
+                <div class="crm-actions"><label class="crm-actions text-sm">Rows per page ${selectHtml('data-change="customers-per-page"', PAGE_SIZES.map((n) => [n, n]), _customersPerPage)}</label>
+                    ${button('customers-page', 'Previous', { id: _customersPage - 1, ico: 'fa-chevron-left', disabled: _customersPage === 1 })}
                     <span class="text-sm">Page ${_customersPage} of ${pages}</span>
                     ${button('customers-page', 'Next', { id: _customersPage + 1, ico: 'fa-chevron-right', disabled: _customersPage === pages })}</div></nav>` : ''));
     }

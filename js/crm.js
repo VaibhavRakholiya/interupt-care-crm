@@ -326,13 +326,13 @@ const Crm = (() => {
         if (id) return customerPage(id);
         const isNew = filters.customer === 'New Client';
         const rows = D.db().customers.filter((c) => (filters.customer === 'all' || c.client_type === filters.customer) &&
-            (!isNew || filters.newClientService === 'all' || c.service_taken === filters.newClientService) && matches(c, ['name', 'city', 'client_type'], search.customers));
+            (!isNew || filters.newClientService === 'all' || c.service_taken === filters.newClientService) && matches(c, ['name', 'city', 'state', 'client_type'], search.customers));
         const pages = Math.max(1, Math.ceil(rows.length / _customersPerPage));
         _customersPage = Math.min(_customersPage, pages);       // deleting the last row of the last page steps back
         const start = (_customersPage - 1) * _customersPerPage;
         return page(header('Directory', 'Customers', "Our All Customers.",
             can('customers:write') ? button('customer-new', 'New customer', { ico: 'fa-plus', cls: 'btn-primary btn-sm' }) : ''),
-            `<div class="crm-split">${chips('customer', ['all', ...CLIENT_TYPES])}${searchBox('customers', 'Search name, city, type…')}</div>` +
+            `<div class="crm-split">${chips('customer', ['all', ...CLIENT_TYPES])}${searchBox('customers', 'Search name, city, state, type…')}</div>` +
             (isNew ? chips('newClientService', ['all', 'Other AMC', 'Other Chargeable']) : '') +
             table(['Client name', 'City', 'State', 'Type of client', 'Services taken by client'], rows.slice(start, start + _customersPerPage).map((c) => `<tr>
                 <td><a href="#customers/${esc(c.id)}"><strong>${esc(c.name)}</strong></a></td>

@@ -341,11 +341,13 @@ const Crm = (() => {
     }
 
     /** Components of one UPS. Those without an existing UPS are listed under every UPS, so they stay reachable. */
-    function unitComponentsHtml(c, u) {
+    function unitComponentsHtml(c, u, write) {
         const linked = (p) => c.products.some((unit) => unit.id === p.unit_id);
-        return table(['Component', 'Make', 'Model', 'Sr. no.', 'Quantity', 'Remarks'], c.components.filter((p) => p.unit_id === u.id || !linked(p)).map((p) => `<tr>
+        return (write ? `<div class="crm-actions">${button('component-new', 'Add UPS component', { ico: 'fa-plus' })}</div>` : '') +
+            table(['Component', 'Make', 'Model', 'Sr. no.', 'Quantity', 'Remarks', ''], c.components.filter((p) => p.unit_id === u.id || !linked(p)).map((p) => `<tr>
             <td><strong>${esc(p.name)}</strong>${linked(p) ? '' : '<small>Not linked to a UPS</small>'}</td><td>${esc(p.make || '—')}</td><td>${esc(p.model || '—')}</td>
-            <td class="crm-mono">${esc(p.serial_no || '—')}</td><td class="crm-mono">${esc(p.quantity)}</td><td class="crm-pre">${esc(p.remarks || '—')}</td></tr>`), 'No UPS components yet');
+            <td class="crm-mono">${esc(p.serial_no || '—')}</td><td class="crm-mono">${esc(p.quantity)}</td><td class="crm-pre">${esc(p.remarks || '—')}</td>
+            <td><div class="crm-actions">${write ? iconButton('component-edit', p.id, 'fa-pen', 'Edit UPS component') + iconButton('component-delete', p.id, 'fa-trash', 'Delete UPS component') : ''}</div></td></tr>`), 'No UPS components yet');
     }
 
     function unitRowHtml(c, u, write) {
@@ -358,7 +360,7 @@ const Crm = (() => {
             <td>${esc(u.location || '—')}</td><td>${esc(u.ups_under || '—')}</td>
             <td><div class="crm-actions">${toggle('detail', 'UPS Detail')}${toggle('component', 'UPS Component')}
                 ${write ? iconButton('unit-edit', u.id, 'fa-pen', 'Edit UPS') + iconButton('unit-delete', u.id, 'fa-trash', 'Delete UPS') : ''}</div></td></tr>
-            ${open ? `<tr><td colspan="7">${panels[open](c, u)}</td></tr>` : ''}`;
+            ${open ? `<tr><td colspan="7">${panels[open](c, u, write)}</td></tr>` : ''}`;
     }
 
     function customerPage(id) {
@@ -483,12 +485,12 @@ const Crm = (() => {
     }
 
     function componentDialog(componentId) {
-        const customer = openCustomer();
+        const customer = openCustomer(), unit_id = _unitPanel.split(':')[1];
         openDialog({
             title: componentId ? 'Edit UPS component' : 'New UPS component', saveLabel: 'Save component',
             fields: COMPONENT_FIELDS,
             values: customer.components.find((p) => p.id === componentId) || { quantity: 1 },
-            onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'components', componentId, f); UI.toast(componentId ? 'UPS component updated' : 'UPS component added', 'success'); },
+            onSave: async (f) => { await D.saveCustomerEntry(customer.id, 'components', componentId, { ...f, unit_id }); UI.toast(componentId ? 'UPS component updated' : 'UPS component added', 'success'); },
         });
     }
 

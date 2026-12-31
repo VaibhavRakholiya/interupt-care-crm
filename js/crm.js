@@ -345,8 +345,11 @@ const Crm = (() => {
                     ${button('customers-page', 'Next', { id: _customersPage + 1, ico: 'fa-chevron-right', disabled: _customersPage === pages })}</div></nav>` : ''));
     }
 
+    // Already shown in the UPS row, so left out of its detail panel.
+    const UNIT_ROW_KEYS = ['make', 'rating_kva', 'configuration', 'serial_no', 'location', 'ups_under'];
+
     function unitDetailHtml(c, u) {
-        return detailsHtml([['Client name', c.name], ...UNIT_FIELDS.flatMap(([key, text, type]) => {
+        return detailsHtml([['Client name', c.name], ...UNIT_FIELDS.filter(([key]) => !UNIT_ROW_KEYS.includes(key)).flatMap(([key, text, type]) => {
             const row = [text, (Array.isArray(type) && type.find(([v]) => v && v === u[key])?.[1]) || u[key]];
             return key === 'batteries_per_bank' ? [row, ['Total batteries', totalBatteries(u)]] : [row];
         })]);

@@ -44,7 +44,7 @@ const Crm = (() => {
         green: ['resolved', 'paid', 'active', 'won', 'accepted', 'technician'],
     };
 
-    const filters = { customer: 'all', newClientService: 'all', product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', customerTab: 'contacts' };
+    const filters = { customer: 'all', newClientService: 'all', product: 'all', quotation: 'all', invoice: 'all', ticket: 'active', contract: 'all', unit: 'all', customerTab: 'contacts' };
     const search  = { customers: '', products: '' };
     const PAGE_SIZES = [10, 25, 50, 100];
     let _customersPerPage = 25;
@@ -382,6 +382,7 @@ const Crm = (() => {
         const own = (name) => D.db()[name].filter((r) => r.customer_id === id);
         const docs = own('documents'), tickets = own('tickets'), contracts = own('contracts');
         const write = can('customers:write');
+        const units = c.products.filter((u) => filters.unit === 'all' || u.ups_under === filters.unit);
         const contractTab = (kind, text) => {
             const rows = contracts.filter((k) => k.kind === kind);
             return [kind, `${text} (${rows.length})`, table(['Equipment', 'Ends', 'Status'], rows.map((k) => `<tr>
@@ -395,7 +396,8 @@ const Crm = (() => {
                     ${['marketing_mail', 'for_visit', 'for_bill', 'for_offer', 'chargeable_call'].map((key) => `<td>${esc(p[key] || '—')}</td>`).join('')}
                     <td><div class="crm-actions">${contactLinks(p.phone)}${write ? iconButton('contact-edit', p.id, 'fa-pen', 'Edit contact person') + iconButton('contact-delete', p.id, 'fa-trash', 'Delete contact person') : ''}</div></td></tr>`), 'No contact persons yet')],
             ['products', `UPS (${c.products.length})`, (write ? `<div class="crm-actions">${button('unit-new', 'Add UPS', { ico: 'fa-plus' })}</div>` : '') +
-                table(['Make', 'Rating (kVA)', 'Conf.', 'Sr. no.', 'UPS location', 'UPS under', ''], c.products.map((u) => unitRowHtml(c, u, write)), 'No UPS yet')],
+                chips('unit', Object.keys(UNIT_FILTERS), (v) => UNIT_FILTERS[v]) +
+                table(['Make', 'Rating (kVA)', 'Conf.', 'Sr. no.', 'UPS location', 'UPS under', ''], units.map((u) => unitRowHtml(c, u, write)), c.products.length ? 'No UPS found' : 'No UPS yet')],
             can('docs:read') && ['documents', `Quotes & invoices (${docs.length})`, table(['Type', 'Number', 'Date', 'Total', 'Status'], docs.map((d) => `<tr>
                 <td>${label(d.doc_type)}</td><td><a class="crm-mono" href="#documents/${esc(d.id)}/print">${esc(d.number)}</a></td><td>${fmtDate(d.date)}</td>
                 <td class="crm-mono">${inr(d.total)}</td><td>${pill(d.status)}</td></tr>`), 'No documents yet')],
@@ -438,6 +440,9 @@ const Crm = (() => {
         '60', '70', '75', '80', '90', '100', '120', '130', '150', '160', '200', '250', '300', '400', '500', '600', '800'];
     const UPS_CONFIGURATIONS = ['NA', 'SA', 'PR', 'HR', 'TR'];
     const UPS_UNDER = ['ICS AMC', 'Other AMC', 'ICS Chargeable', 'Other Chargeable', 'Off Condition', 'Sold', 'Office', 'Warranty', 'Ready For Sale'];
+    // Filter chips of the UPS tab: saved 'UPS under' value to chip text.
+    const UNIT_FILTERS = { all: 'All', 'ICS AMC': 'ICS AMC', 'ICS Chargeable': 'ICS Chargeable', 'Other AMC': 'Other AMC', 'Other Chargeable': 'Other Chargeable',
+        Warranty: 'Under Warranty', 'Off Condition': 'Off Condition', 'Ready For Sale': 'Ready for Sale', Sold: 'Sold' };
     const CHARGER_VERSIONS = ['NA', '030', '031', '106', '108', '112', '130', '131', '139', '237', '246', '154', '3.5.7', '3.5.6'];
     const SYS_VERSIONS = ['NA', '020', '014', '607', '609', '610', '611', '614', '013', '605', '604', '503', '924', '208', '207', '010', '104', '927'];
     const PRC_VERSIONS = ['NA', '020', '005', '207', '010', '105'];
